@@ -1,6 +1,6 @@
 # Lean Multi-Agent Framework for OpenCode
 
-**Version 1.0.0**
+**Version 1.1.0**
 
 A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specialized subagents, four on-demand skills, and one review command — enforced through native OpenCode agents, permissions, and configuration. No plugins and no runtime code.
 
@@ -28,7 +28,7 @@ Start OpenCode in that project. `coordinator` is the default agent, the shared i
 | `skills/planning/contract-first/SKILL.md` | Scoping and contract-freezing skill |
 | `skills/quality/adversarial-review/SKILL.md` | Skeptical diff-review skill |
 | `skills/quality/maintainability/SKILL.md` | Diff-hygiene and anti-overengineering skill |
-| `commands/verify.md` | `/verify [criteria]` command |
+| `commands/*.md` | Slash commands: `/verify`, `/simplify`, `/stacked-commits`, `/api-docs` |
 | `protocol/envelopes.md` | Inter-agent envelope protocol: key legend, pointer-ref resolution, caps, budgets |
 | `protocol/envelopes.schema.json` | Reference JSON Schema for the three envelope types |
 | `ledger/` | Templates the coordinator scaffolds into the project's `.agent/` ledger (`spec.md`, `contracts/`, `decisions.log`, `tree.json`, `logs/`) |
@@ -63,6 +63,9 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | Command | Effect |
 |---|---|
 | `/verify [criteria]` | Runs the `verifier` subagent against the current diff (`git status` + `git diff --stat HEAD` are included in the prompt). Pass acceptance criteria as arguments, or omit them to have the verifier infer criteria from the surrounding code and tests. |
+| `/simplify [scope]` | Inline pass over the current diff applying safe simplifications (net less code, behavior preserved): removes overdefensive validation, one-use helpers, over-generalized functions, and redundant tests; runs checks and reports the net change, or reports that there is nothing worth simplifying. |
+| `/stacked-commits [instructions]` | Sequences the uncommitted change set into stacked, individually reviewable commits (neither trivial nor mega), each left building and passing its relevant checks. Reports clean trees instead of rewriting history. Does not push. |
+| `/api-docs [scope]` | Inline documentation pass over the diff in public-documentation quality (plain, readable, no em dashes or jargon), plus idiomatic naming for new or changed identifiers in whatever language the diff touches. Runs formatting and checks for touched modules. |
 
 ## Configuration
 
