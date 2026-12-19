@@ -6,13 +6,31 @@ A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specia
 
 ## Install
 
+### Copy (standalone)
+
 Copy this folder's contents into a project's `.opencode/` directory:
 
 ```sh
 cp -R . <your-project>/.opencode/   # this folder becomes <your-project>/.opencode
 ```
 
-Start OpenCode in that project. `coordinator` is the default agent, the shared invariants in `AGENTS.md` load every session, and `/verify` is available as a command. Configuration changes reload without a restart.
+### Git submodule (track this repo)
+
+From the target project's root, add this repository as the `.opencode/` directory:
+
+```sh
+git submodule add git@github.com:d3bvstack/plain.git .opencode
+git submodule update --init --recursive
+```
+
+To pull upstream pack updates later:
+
+```sh
+git submodule update --remote --merge .opencode
+git add .opencode && git commit -m "chore: update opencode pack"
+```
+
+After either install method, start OpenCode in that project. `coordinator` is the default agent, the shared invariants in `AGENTS.md` load every session, and `/verify` is available as a command. Configuration changes reload without a restart.
 
 ## Layout
 
