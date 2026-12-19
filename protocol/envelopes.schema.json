@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lean-multi-agent.local/schemas/envelopes.schema.json",
+  "title": "Inter-agent envelopes (TASK/RES/VER)",
+  "description": "Machine-first envelopes between coordinator and subagents. See protocol/envelopes.md. Note: scripts/validate-envelope.py enforces the required fields, enums, and caps used by the pack; this schema is the reference definition.",
+  "oneOf": [
+    { "$ref": "#/$defs/task" },
+    { "$ref": "#/$defs/res" },
+    { "$ref": "#/$defs/ver" }
+  ],
+  "$defs": {
+    "task": {
+      "type": "object",
+      "required": ["t", "id", "p", "d", "mode", "obj", "refs", "rw", "ro", "skills", "done", "verify", "bud"],
+      "properties": {
+        "t": { "const": "TASK" },
+        "id": { "type": "string", "minLength": 1 },
+        "p": { "type": "string", "minLength": 1 },
+        "d": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "mode": { "enum": ["write_isolated", "read_only"] },
+        "obj": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "refs": { "type": "array", "items": { "type": "string" } },
+        "rw": { "type": "array", "items": { "type": "string" } },
+        "ro": { "type": "array", "items": { "type": "string" } },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "done": { "type": "array", "items": { "type": "string" } },
+        "verify": { "enum": ["none", "gate", "always"] },
+        "bud": {
+          "type": "object",
+          "required": ["tok", "turns", "s"],
+          "additionalProperties": false,
+          "properties": {
+            "tok": { "type": "integer", "minimum": 0 },
+            "turns": { "type": "integer", "minimum": 0 },
+            "s": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "chkVal": { "enum": [0, 1, null] },
+    "chk": {
+      "type": "object",
+      "description": "Missing keys read as null (not run).",
+      "additionalProperties": false,
+      "properties": {
+        "build": { "$ref": "#/$defs/chkVal" },
+        "type": { "$ref": "#/$defs/chkVal" },
+        "lint": { "$ref": "#/$defs/chkVal" },
+        "test": { "type": ["integer", "string", "null"] }
+      }
+    },
+    "blk": {
+      "type": "object",
+      "required": ["k", "ref", "ask"],
+      "properties": {
+        "k": { "enum": ["contract_conflict", "spec_ambiguity", "env_missing", "repeated_failure", "unsafe_action", "merge_conflict"] },
+        "ref": { "type": "string" },
+        "ask": { "type": "string", "minLength": 1 },
+        "delta": { "type": "string" }
+      }
+    },
+    "res": {
+      "type": "object",
+      "required": ["t", "id", "st", "diff", "chg", "chk"],
+      "properties": {
+        "t": { "const": "RES" },
+        "id": { "type": "string", "minLength": 1 },
+        "st": { "enum": ["PASS", "FAIL", "ESCALATE", "BUDGET"] },
+        "diff": { "type": ["string", "null"] },
+        "chg": { "type": "array", "items": { "type": "string" } },
+        "chk": { "$ref": "#/$defs/chk" },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "data": { "type": ["string", "null"] },
+        "blk": { "oneOf": [{ "$ref": "#/$defs/blk" }, { "type": "null" }] },
+        "tok": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "defect": {
+      "type": "object",
+      "required": ["s", "c", "loc", "i", "fix"],
+      "additionalProperties": false,
+      "properties": {
+        "s": { "enum": ["C", "H", "M", "L"] },
+        "c": { "enum": ["cor", "sec", "ctr", "con", "mnt", "tst", "prf"] },
+        "loc": { "type": "string", "minLength": 1 },
+        "i": { "type": "string", "minLength": 1 },
+        "fix": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ver": {
+      "type": "object",
+      "required": ["t", "id", "v", "def"],
+      "properties": {
+        "t": { "const": "VER" },
+        "id": { "type": "string", "minLength": 1 },
+        "v": { "enum": ["PASS", "FAIL", "ESCALATE"] },
+        "def": { "type": "array", "items": { "$ref": "#/$defs/defect" } },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "blk": { "oneOf": [{ "$ref": "#/$defs/blk" }, { "type": "null" }] },
+        "tok": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
