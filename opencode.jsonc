@@ -19,6 +19,12 @@
   // Subagents (builder/explorer/verifier) must not spawn further subagents.
   // `steps` in an agent's frontmatter is the only per-agent budget OpenCode
   // enforces; there are no token budgets.
+  //
+  // The pack also ships an optional deterministic plugin at
+  // plugins/coordinator-guard/ (installed: .opencode/plugins/coordinator-guard/),
+  // auto-discovered by OpenCode. It gates pack-subagent dispatches and
+  // captures child replies; the pack works without it (coordinator runs the
+  // same Python validators by hand). See protocol/envelopes.md.
   "experimental": {
     "subagent_depth": 1
   },

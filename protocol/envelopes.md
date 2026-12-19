@@ -7,7 +7,7 @@ Internal agent-to-agent traffic uses **two-phase generation + compact JSON envel
 3. **Pointer-first payloads:** pass refs instead of inline code, diffs, or logs. Large payloads are written to artifact files and referenced.
 4. **Caps:** `notes` is an array of short factual strings totaling ≤120 words (`RES`) or ≤80 words (`VER`). Full checker output goes to a log/artifact file, never into an envelope beyond a short digest in `notes`.
 
-Enforcement levels in OpenCode: envelope *shape* is gated by `scripts/validate-envelope.py` (the coordinator runs it on every child reply and reprompts once on failure — see `agents/coordinator.md`). Per-task `rw`/`ro` scope and `bud.tok`/`bud.s` are prompt-level; `bud.turns` is bounded by each subagent's `steps` ceiling. Hard path/permission boundaries remain the static permission rules in `agents/*.md` and `opencode.jsonc`.
+Enforcement levels in OpenCode: envelope *shape* is gated by `scripts/validate-envelope.py` (strict per-type key allowlists, `d == 1`, `bud.turns` below the target's `steps` ceiling, `PASS` never with a failing `chk` — including a partial `"passed/total"` test string). When the `coordinator-guard` plugin is installed (`.opencode/plugins/coordinator-guard/`), it runs that validator on every dispatch to `builder`/`explorer`/`verifier` **before** the subagent tool executes (plus agent↔`mode`, verifier `rw: []`, duplicate-RUNNING and parallel-builder `rw`-overlap checks), and validates/captures each child's final reply to `.artifacts/<id>.json` on completion, upserting `tree.json` nodes when a ledger exists. The coordinator still re-validates every reply at Tier 0 (defense if the plugin is absent) and reprompts once on failure. Per-task `rw`/`ro` *diff* scope is enforced at integration by `scripts/check-diff.py`; `bud.tok`/`bud.s` remain advisory. Hard path/permission boundaries remain the static permission rules in `agents/*.md` and `opencode.jsonc`.
 
 ## Pointer references
 
@@ -36,7 +36,7 @@ Unresolvable refs are never guessed at: reply `ESCALATE` with `blk.k: "env_missi
 | `skills` | Skill IDs to load before starting, if available |
 | `done` | Deterministic acceptance commands (e.g. `pnpm typecheck`, `pnpm test tests/auth/refresh`) |
 | `verify` | `none` \| `gate` \| `always` — whether Tier 2 verification applies |
-| `bud` | `{tok, turns, s}` advisory budget; `turns` is additionally capped by the agent's `steps` ceiling |
+| `bud` | `{tok, turns, s}` advisory budget; `turns` must be < the agent's `steps` ceiling (builder 60, explorer/verifier 25), validator-enforced |
 | `st` | Result status: `PASS` \| `FAIL` \| `ESCALATE` \| `BUDGET` |
 | `diff` / `chg` | `git:<base>..<head>` ref (or `"working-tree"` when uncommitted) / changed files |
 | `chk` | `{build, type, lint, test}` — `1` pass, `0` fail, `null` n/a; `test` is `"passed/total"` or `1`/`0` |

@@ -1,8 +1,8 @@
 # Lean Multi-Agent Framework for OpenCode
 
-**Version 1.1.0**
+**Version 1.2.0**
 
-A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specialized subagents, four on-demand skills, and one review command — enforced through native OpenCode agents, permissions, and configuration. No plugins and no runtime code.
+A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specialized subagents, four on-demand skills, and one review command — enforced through native OpenCode agents, permissions, and configuration, plus deterministic gates: stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand); the plugin only removes the possibility of forgetting.
 
 ## Install
 
@@ -33,8 +33,11 @@ Start OpenCode in that project. `coordinator` is the default agent, the shared i
 | `protocol/envelopes.schema.json` | Reference JSON Schema for the three envelope types |
 | `ledger/` | Templates the coordinator scaffolds into the project's `.agent/` ledger (`spec.md`, `contracts/`, `decisions.log`, `tree.json`, `logs/`) |
 | `ledger/tree.schema.json` | Reference JSON Schema for `.agent/tree.json` |
-| `scripts/validate-envelope.py` | Stdlib-only envelope validator used as the coordinator's acceptance gate |
-| `scripts/validate-tree.py` | Stdlib-only validator for `.agent/tree.json` (structure, deps, parallel `rw` disjointness) |
+| `scripts/validate-envelope.py` | Stdlib-only envelope validator used as the coordinator's acceptance gate (also invoked by the plugin) |
+| `scripts/validate-tree.py` | Stdlib-only validator for `.agent/tree.json` (structure, deps/cycles, parallel `rw` glob disjointness) |
+| `scripts/check-diff.py` | Stdlib-only diff-vs-`TASK` scope checker: protected paths, `ro`, and outside-`rw` files (`--allow-ledger` exempts coordinator-owned `.agent/` ledger files) |
+| `plugins/coordinator-guard/index.ts` | Optional V2 plugin: pre-dispatch gate for pack subagents, child-session binding, reply capture to `.artifacts/`, `tree.json` upserts |
+| `tests/test_validators.py` | Stdlib `unittest` suite for the three scripts (`python3 -m unittest discover -s tests`) |
 
 ## Agents
 
@@ -86,10 +89,10 @@ Coordinator↔subagent traffic is machine-first (`protocol/envelopes.md`):
 - **Two-phase generation** — subagents reason freely in thinking tokens, then emit exactly one JSON envelope as the final message, with no surrounding prose.
 - **Envelopes** — `TASK` (dispatch: objective, refs, `rw`/`ro` scope, skills, acceptance commands, verify mode, budget), `RES` (result: status, changed files, check receipt, capped notes, optional TSV `data`, blocker), and `VER` (verdict plus a typed defect list). Full field definitions: `protocol/envelopes.schema.json`.
 - **Pointer-first payloads** — `path#L40-L95`, `sym:Symbol.method`, `git:<base>..<head>`, `spec:<id>@v<n>`, `ctr:<mod>@v<n>`, `artifact:<id>`, `log:<id>` instead of inline code or logs. Oversized output goes to `.artifacts/` files and is referenced.
-- **Validation gate** — the coordinator saves each reply to `.artifacts/<id>.json` and runs `python3 .opencode/scripts/validate-envelope.py`; an invalid envelope is reprompted once, and a second failure is treated as `FAIL` (a claimed `PASS` is never accepted with failing checks).
-- **Budgets** — `bud: {tok, turns, s}` is advisory except for turns, which the per-agent `steps` ceilings bound. A subagent that hits its ceiling incomplete replies `st: "BUDGET"`.
+- **Validation gate** — the `coordinator-guard` plugin validates each dispatch *before* the subagent runs and each reply on completion (captured verbatim to `.artifacts/<id>.json`); the coordinator independently re-runs `python3 .opencode/scripts/validate-envelope.py` at Tier 0 as defense in depth. An invalid envelope is reprompted once, and a second failure is treated as `FAIL` (a claimed `PASS` is never accepted with failing checks — including a partial `"passed/total"` test string). The validator enforces strict per-type key allowlists, `d == 1`, and `bud.turns` below the target's `steps` ceiling.
+- **Budgets** — `bud: {tok, turns, s}` is advisory except for turns, which must stay below the per-agent `steps` ceilings (builder 60, explorer/verifier 25). A subagent that hits its ceiling incomplete replies `st: "BUDGET"`.
 
-Enforcement is deliberately tiered: hard boundaries (who may edit/run/spawn/ask) are OpenCode permission rules; envelope shape is gated by the validator script; per-task `rw`/`ro` scope and the tok/time budgets are prompt-level obligations backed by the coordinator's Tier 0 diff check.
+Enforcement is deliberately tiered: hard boundaries (who may edit/run/spawn/ask) are OpenCode permission rules; envelope shape is gated by the validator script (enforced pre-dispatch by the plugin when installed, otherwise by the coordinator); per-task `rw`/`ro` diff scope is checked deterministically at Tier 0 by `scripts/check-diff.py`; the tok/time budgets remain prompt-level obligations.
 
 ## Shared state (`.agent/` ledger) and context compilation
 
@@ -100,7 +103,7 @@ Persistent, git-grounded state lives in the **project's** `.agent/` directory, s
 | `.agent/spec.md` | Versioned specification (`spec:<id>@v<n>` sections) — single source of truth | Coordinator only (permission-denied to `builder`) |
 | `.agent/contracts/` | Shared types/schemas/interfaces (`ctr:<mod>@v<n>`) | Coordinator only |
 | `.agent/decisions.log` | Append-only ADRs: `adr:<n> \| decision \| reason \| affected_paths` | Coordinator appends |
-| `.agent/tree.json` | Task DAG: per-node status, deps, `rw`/`ro`, refs, check receipt, verdict, log ref (schema: `ledger/tree.schema.json`) | Coordinator upserts at dispatch and terminal transitions; validate with `scripts/validate-tree.py` |
+| `.agent/tree.json` | Task DAG: per-node status, deps, `rw`/`ro`, refs, check receipt, verdict, log ref (schema: `ledger/tree.schema.json`) | Plugin upserts dispatched-task nodes when present; coordinator owns root/structural edits; validate with `scripts/validate-tree.py` |
 | `.agent/logs/<task_id>.log` | Full checker/test output beyond the inline threshold | Producing agent (builder may write its own log) |
 
 **Just-in-time context compilation:** every dispatch carries only the static loaded prefix (AGENTS.md invariants + protocol legend, via `instructions`) → the active `TASK` envelope pinned to current spec/contract versions and unfinished scope (from `git status` + `RUNNING` tree nodes) → nothing else. Completed sibling transcripts and raw failing output are never injected; oversized output is persisted to `.agent/logs/` and referenced as `log:<task_id>` with a tail/error digest. When a child reaches a terminal state, the coordinator retains only its tree node summary, receipt, and verdict.
@@ -117,7 +120,7 @@ Spawning a subagent requires at least one predicate: `context_isolation`, `paral
 
 | Gate | When | What runs |
 |---|---|---|
-| Tier 0 | Every task | Build, typecheck, lint, scoped tests, and a protected-path diff check — via `shell`, before any success claim or Tier 2 dispatch |
+| Tier 0 | Every task | Build, typecheck, lint, scoped tests, reply re-validation (`validate-envelope.py`), and diff-scope check (`check-diff.py`: protected paths + `rw`/`ro`) — via `shell`, before any success claim or Tier 2 dispatch |
 | Tier 1 | At integration | Broader/integration tests, dead-code and dependency sanity checks on the combined diff |
 | Tier 2 | Conditionally | The `verifier` subagent, when a public API or contract changes, security/auth/concurrency/migration code is touched, the diff exceeds ~250 net LOC, the deliverable is subjective UI/UX, ≥2 repair retries were needed, or the task is final root acceptance |
 
@@ -129,7 +132,7 @@ Boundaries are enforced by OpenCode permission rules in each agent's frontmatter
 
 - `explorer`: edits and shell denied entirely
 - `verifier`: edits denied; shell denied except read-only `git diff`, `git status`, `git log`, and `git show`
-- `builder`: subagents, user questions, and Code Mode (`execute`) denied; edits to `.opencode/**`, `specs/**`, and the `.agent/` ledger files denied; `git push`, `git merge`, `git reset --hard`, `git checkout`, `git restore`, and `git worktree` denied
+- `builder`: subagents, user questions, and Code Mode (`execute`) denied; edits to `.opencode/**`, `specs/**`, and the `.agent/` ledger files denied; `git push`, `git commit`, `git merge`, `git reset --hard`, `git checkout`, `git restore`, and `git worktree` denied
 - `explorer`/`verifier`: Code Mode (`execute`) denied as well
 - `coordinator`: subagents denied except `builder`, `explorer`, and `verifier`; shell asks before running anything other than the routine git inspection commands above (approved command prefixes are saved per project)
 

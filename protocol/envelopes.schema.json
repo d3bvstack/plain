@@ -11,12 +11,19 @@
   "$defs": {
     "task": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["t", "id", "p", "d", "mode", "obj", "refs", "rw", "ro", "skills", "done", "verify", "bud"],
+      "allOf": [
+        { "if": { "properties": { "mode": { "const": "write_isolated" } } },
+          "then": { "properties": { "bud": { "properties": { "turns": { "maximum": 59 } } } } } },
+        { "if": { "properties": { "mode": { "const": "read_only" } } },
+          "then": { "properties": { "bud": { "properties": { "turns": { "maximum": 24 } } } } } }
+      ],
       "properties": {
         "t": { "const": "TASK" },
         "id": { "type": "string", "minLength": 1 },
         "p": { "type": "string", "minLength": 1 },
-        "d": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "d": { "const": 1 },
         "mode": { "enum": ["write_isolated", "read_only"] },
         "obj": { "type": "string", "minLength": 1, "maxLength": 240 },
         "refs": { "type": "array", "items": { "type": "string" } },
@@ -51,6 +58,7 @@
     },
     "blk": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["k", "ref", "ask"],
       "properties": {
         "k": { "enum": ["contract_conflict", "spec_ambiguity", "env_missing", "repeated_failure", "unsafe_action", "merge_conflict"] },
@@ -61,6 +69,7 @@
     },
     "res": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["t", "id", "st", "diff", "chg", "chk"],
       "properties": {
         "t": { "const": "RES" },
@@ -89,6 +98,7 @@
     },
     "ver": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["t", "id", "v", "def"],
       "properties": {
         "t": { "const": "VER" },
