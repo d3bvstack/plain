@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lean-multi-agent.local/schemas/tree.schema.json",
+  "title": "Spine task DAG (.agent/tree.json)",
+  "description": "Persistent task DAG: scope, status, dependencies, receipts, verdicts. Maintained by the coordinator at dispatch and at terminal transitions. Validate with scripts/validate-tree.py. See protocol/envelopes.md.",
+  "type": "object",
+  "required": ["schema_version", "root_id", "spec_ref", "updated_at", "nodes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "root_id": { "type": "string", "minLength": 1 },
+    "spec_ref": { "type": "string", "minLength": 1 },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/node" }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": ["id", "parent", "status", "obj", "deps", "rw", "ro", "refs", "verify", "receipt", "verdict", "log_ref", "summary"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "parent": { "type": ["string", "null"] },
+        "status": { "enum": ["PENDING", "RUNNING", "CHECKING", "VERIFYING", "PASS", "FAIL", "ESCALATE", "BUDGET"] },
+        "obj": { "type": "string", "maxLength": 240 },
+        "deps": { "type": "array", "items": { "type": "string" } },
+        "rw": { "type": "array", "items": { "type": "string" } },
+        "ro": { "type": "array", "items": { "type": "string" } },
+        "refs": { "type": "array", "items": { "type": "string" } },
+        "verify": { "enum": ["none", "gate", "always"] },
+        "receipt": {
+          "type": ["object", "null"],
+          "description": "chk object from the final RES envelope ({build,type,lint,test}); null until checked.",
+          "properties": {
+            "build": { "enum": [0, 1, null] },
+            "type": { "enum": [0, 1, null] },
+            "lint": { "enum": [0, 1, null] },
+            "test": { "type": ["integer", "string", "null"] }
+          }
+        },
+        "verdict": { "enum": ["PASS", "FAIL", "ESCALATE", null], "description": "Verifier VER.v when Tier 2 ran; null otherwise." },
+        "log_ref": { "type": ["string", "null"], "description": "log:<task_id> for full checker output when it exceeded the inline threshold." },
+        "summary": { "type": "string", "maxLength": 1000, "description": "One-line outcome: what landed, checks, residual risk." }
+      }
+    }
+  }
+}
