@@ -6,12 +6,25 @@ Checks structure, status/receipt/verdict enums, dependency existence,
 parent links, and pairwise rw disjointness among RUNNING siblings.
 Prints "OK <root_id> <n> nodes" or violations; exit 1 on failure. Stdlib only.
 """
+import fnmatch
 import json
 import sys
 
 STATUSES = {"PENDING", "RUNNING", "CHECKING", "VERIFYING", "PASS", "FAIL", "ESCALATE", "BUDGET"}
 VERIFY = {"none", "gate", "always"}
 VERDICTS = {"PASS", "FAIL", "ESCALATE", None}
+
+
+def globs_overlap(a, b):
+    """Conservative glob-overlap test: True when two rw globs may match a
+    common path. Exact equality, nested literal prefixes (``src/**`` vs
+    ``src/auth/*``), or either glob matching the other's literal prefix."""
+    if a == b:
+        return True
+    pa, pb = a.split("*")[0], b.split("*")[0]
+    if pa.startswith(pb) or pb.startswith(pa):
+        return True
+    return fnmatch.fnmatchcase(pb, a) or fnmatch.fnmatchcase(pa, b)
 REQUIRED_NODE = ["id", "parent", "status", "obj", "deps", "rw", "ro", "refs",
                  "verify", "receipt", "verdict", "log_ref", "summary"]
 
@@ -38,6 +51,14 @@ def validate(tree):
                 errors.append(f"nodes.{nid} missing required field {k}")
         if n.get("id") != nid:
             errors.append(f"nodes.{nid}.id does not match its key")
+        obj = n.get("obj")
+        if isinstance(obj, str) and len(obj) > 240:
+            errors.append(f"nodes.{nid}.obj is {len(obj)} chars, cap is 240")
+        summary = n.get("summary")
+        if isinstance(summary, str) and len(summary) > 1000:
+            errors.append(f"nodes.{nid}.summary is {len(summary)} chars, cap is 1000")
+        if n.get("parent") == nid:
+            errors.append(f"nodes.{nid} is its own parent")
         if n.get("status") not in STATUSES:
             errors.append(f"nodes.{nid}.status invalid: {n.get('status')!r}")
         if n.get("verify") not in VERIFY:
@@ -55,16 +76,36 @@ def validate(tree):
         if p is not None and p not in nodes:
             errors.append(f"nodes.{nid} parent {p!r} not in nodes")
 
+    # Dependency cycles (deps must form a DAG).
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {nid: WHITE for nid in nodes}
+
+    def visit(nid, stack):
+        color[nid] = GREY
+        for dep in (nodes[nid].get("deps") or []) if isinstance(nodes.get(nid), dict) else []:
+            if dep not in nodes:
+                continue  # already reported above
+            if color[dep] == GREY:
+                errors.append(f"dependency cycle: {' -> '.join(stack + [dep])}")
+            elif color[dep] == WHITE:
+                visit(dep, stack + [dep])
+        color[nid] = BLACK
+
+    for nid in list(nodes):
+        if color[nid] == WHITE and isinstance(nodes[nid], dict):
+            visit(nid, [nid])
+
     running = [n for n in nodes.values()
                if isinstance(n, dict) and n.get("status") == "RUNNING"]
     for i in range(len(running)):
         for j in range(i + 1, len(running)):
             a, b = running[i], running[j]
-            overlap = set(a.get("rw") or []) & set(b.get("rw") or [])
-            if overlap:
+            pairs = sorted({(g1, g2) for g1 in (a.get("rw") or [])
+                            for g2 in (b.get("rw") or []) if globs_overlap(g1, g2)})
+            if pairs:
                 errors.append(
                     f"parallel RUNNING nodes {a.get('id')} and {b.get('id')} "
-                    f"share rw globs: {sorted(overlap)}")
+                    f"have overlapping rw globs: {pairs}")
     return errors
 
 

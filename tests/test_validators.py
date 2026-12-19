@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Tests for scripts/validate-envelope.py, validate-tree.py, check-diff.py.
+Run from the pack root: python3 -m unittest discover -s tests -v
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPTS = os.path.join(ROOT, "scripts")
+
+
+def write(path, content):
+    with open(path, "w") as f:
+        f.write(content)
+
+
+def run(script, inp=None, cwd=None):
+    return subprocess.run([sys.executable, os.path.join(SCRIPTS, script)],
+                          input=inp, capture_output=True, text=True, cwd=cwd)
+
+
+TASK = {
+    "t": "TASK", "id": "sub-01", "p": "root", "d": 1, "mode": "write_isolated",
+    "obj": "Do the thing", "refs": [], "rw": ["src/**"], "ro": [],
+    "skills": [], "done": ["true"], "verify": "gate",
+    "bud": {"tok": 1000, "turns": 20, "s": 60},
+}
+RES = {
+    "t": "RES", "id": "sub-01", "st": "PASS", "diff": "working-tree",
+    "chg": ["src/a.ts"], "chk": {"build": 1, "type": 1, "lint": 1, "test": "3/3"},
+    "notes": ["ok"], "data": None, "blk": None,
+}
+VER = {"t": "VER", "id": "sub-01", "v": "PASS", "def": [], "notes": [], "blk": None}
+
+
+def env(**patch):
+    base = json.loads(json.dumps(TASK))
+    base.update(patch)
+    return json.dumps(base)
+
+
+class EnvelopeTests(unittest.TestCase):
+    def check(self, payload):
+        return run("validate-envelope.py", payload)
+
+    def test_valid_examples_pass(self):
+        for payload in (json.dumps(TASK), json.dumps(RES), json.dumps(VER)):
+            r = self.check(payload)
+            self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_extra_key_rejected(self):
+        r = self.check(env(notes=["builder rationale smuggling"]))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("disallowed keys", r.stdout)
+
+    def test_depth_must_be_one(self):
+        self.assertEqual(self.check(env(d=0)).returncode, 1)
+        self.assertEqual(self.check(env(d=2)).returncode, 1)
+
+    def test_bud_turns_below_steps_ceiling(self):
+        r = self.check(env(bud={"tok": 0, "turns": 60, "s": 0}))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("bud.turns", r.stdout)
+        r = self.check(env(mode="read_only", bud={"tok": 0, "turns": 25, "s": 0}))
+        self.assertEqual(r.returncode, 1)
+
+    def test_pass_with_partial_test_string_rejected(self):
+        bad = dict(RES, chk={"test": "0/14"})
+        r = self.check(json.dumps(bad))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("failing chk", r.stdout)
+
+    def test_test_string_overclaimed_rejected(self):
+        bad = dict(RES, st="FAIL", chk={"test": "15/14"})
+        self.assertEqual(self.check(json.dumps(bad)).returncode, 1)
+
+    def test_pass_with_high_defect_rejected(self):
+        bad = {**VER, "def": [{"s": "H", "c": "sec", "loc": "a.ts:1",
+                               "i": "x", "fix": "y"}]}
+        r = self.check(json.dumps(bad))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("critical/high", r.stdout)
+
+
+def node(**patch):
+    n = {"id": "root", "parent": None, "status": "PASS", "obj": "root",
+         "deps": [], "rw": [], "ro": [], "refs": [], "verify": "gate",
+         "receipt": None, "verdict": None, "log_ref": None, "summary": ""}
+    n.update(patch)
+    return n
+
+
+def tree(nodes):
+    return {"schema_version": "1.0", "root_id": "root",
+            "spec_ref": "spec:main@v1", "updated_at": "2026-01-01T00:00:00Z",
+            "nodes": nodes}
+
+
+class TreeTests(unittest.TestCase):
+    def check(self, payload):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(payload, f)
+            path = f.name
+        try:
+            return subprocess.run(
+                [sys.executable, os.path.join(SCRIPTS, "validate-tree.py"), path],
+                capture_output=True, text=True)
+        finally:
+            os.unlink(path)
+
+    def test_template_tree_valid(self):
+        r = subprocess.run([sys.executable,
+                            os.path.join(SCRIPTS, "validate-tree.py"),
+                            os.path.join(ROOT, "ledger", "tree.json")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_glob_overlap_among_running_rejected(self):
+        t = tree({
+            "root": node(),
+            "a": node(id="a", parent="root", status="RUNNING", rw=["src/**"]),
+            "b": node(id="b", parent="root", status="RUNNING", rw=["src/auth/*"]),
+        })
+        r = self.check(t)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("overlapping rw", r.stdout)
+
+    def test_disjoint_running_accepted(self):
+        t = tree({
+            "root": node(),
+            "a": node(id="a", parent="root", status="RUNNING", rw=["src/**"]),
+            "b": node(id="b", parent="root", status="RUNNING", rw=["tests/**"]),
+        })
+        self.assertEqual(self.check(t).returncode, 0)
+
+    def test_dependency_cycle_rejected(self):
+        t = tree({
+            "root": node(),
+            "a": node(id="a", parent="root", deps=["b"]),
+            "b": node(id="b", parent="root", deps=["a"]),
+        })
+        r = self.check(t)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("cycle", r.stdout)
+
+
+class CheckDiffTests(unittest.TestCase):
+    def git(self, cwd, *args):
+        subprocess.run(["git", *args], cwd=cwd, check=True,
+                       capture_output=True, text=True)
+
+    def repo(self, files):
+        d = tempfile.mkdtemp()
+        self.git(d, "init", "-q")
+        self.git(d, "config", "user.email", "t@t.t")
+        self.git(d, "config", "user.name", "t")
+        for path, content in files.items():
+            full = os.path.join(d, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            write(full, content)
+        self.git(d, "add", "-A")
+        self.git(d, "commit", "-qm", "init")
+        return d
+
+    def task_file(self, d, task):
+        p = os.path.join(d, "task.json")
+        with open(p, "w") as f:
+            json.dump(task, f)
+        return p
+
+    def test_within_scope_and_protected(self):
+        d = self.repo({"src/a.ts": "1\n", "specs/api.md": "x\n"})
+        task = dict(TASK, rw=["src/**"])
+        p = self.task_file(d, task)
+        write(os.path.join(d, "src/a.ts"), "2\n")
+        r = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "check-diff.py"), p],
+            capture_output=True, text=True, cwd=d)
+        # task.json itself is untracked and outside rw -> violation expected
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("task.json", r.stdout)
+        r = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "check-diff.py"), p,
+             "--allow", "task.json"],
+            capture_output=True, text=True, cwd=d)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        # protected path touched via modification
+        write(os.path.join(d, "specs/api.md"), "y\n")
+        r = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "check-diff.py"), p,
+             "--allow", "task.json"],
+            capture_output=True, text=True, cwd=d)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("protected", r.stdout)
+
+    def test_allow_ledger_flag(self):
+        d = self.repo({"src/a.ts": "1\n"})
+        os.makedirs(os.path.join(d, ".agent"), exist_ok=True)
+        write(os.path.join(d, ".agent/tree.json"), "{}\n")
+        self.git(d, "add", "-A")
+        self.git(d, "commit", "-qm", "add ledger")
+        task = dict(TASK, rw=["src/**"])
+        p = self.task_file(d, task)
+        write(os.path.join(d, "src/a.ts"), "2\n")
+        write(os.path.join(d, ".agent/tree.json"), '{"x":1}\n')
+        r = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "check-diff.py"), p,
+             "--allow", "task.json"],
+            capture_output=True, text=True, cwd=d)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn(".agent/tree.json", r.stdout)
+        r = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "check-diff.py"), p,
+             "--allow", "task.json", "--allow-ledger"],
+            capture_output=True, text=True, cwd=d)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
