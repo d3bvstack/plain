@@ -1,0 +1,48 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Primary agent defined in agents/coordinator.md.
+  "default_agent": "coordinator",
+
+  // This file lives inside the dropped-in .opencode/ pack; OpenCode only
+  // auto-discovers AGENTS.md at the project root, so load it explicitly.
+  "instructions": [".opencode/AGENTS.md", ".opencode/protocol/envelopes.md"],
+
+  // Raw tool output threshold: anything larger is truncated inline; agents
+  // persist the full output to .agent/logs/<task_id>.log and reference it
+  // (log:<task_id>) with a tail/error digest instead.
+  "tool_output": {
+    "max_lines": 2000,
+    "max_bytes": 8192
+  },
+
+  // Subagents (builder/explorer/verifier) must not spawn further subagents.
+  // `steps` in an agent's frontmatter is the only per-agent budget OpenCode
+  // enforces; there are no token budgets.
+  "experimental": {
+    "subagent_depth": 1
+  },
+
+  // Shell is guarded for the interactive coordinator: routine git inspection
+  // is allowed, everything else asks once (OpenCode saves the approved
+  // command prefix). Subagents carry their own rules in their frontmatter,
+  // which are appended after these and therefore win for them.
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" }
+  ]
+
+  // Model binding (optional; unset = inherit the session model). Format is
+  // provider/model with optional #variant, settable in an agent's
+  // frontmatter or here, e.g.:
+  //
+  // "agents": {
+  //   "coordinator": { "model": "anthropic/claude-sonnet-5-5#high" },
+  //   "builder":     { "model": "anthropic/claude-sonnet-5-5" },
+  //   "explorer":    { "model": "anthropic/claude-haiku-4-5" },
+  //   "verifier":    { "model": "openai/gpt-5" }
+  // }
+}
