@@ -80,7 +80,7 @@ Paths below are pack-relative (POSIX separators), exhaustive (29 tracked files),
 | `scripts/validate-tree.py` | script | `validate-tree.py [path=.agent/tree.json]` → `OK <root_id> <n> nodes`, exit 0/1 | Stdlib-only `tree.json` validator: structure, deps/cycles, RUNNING-sibling `rw` disjointness |
 | `scripts/check-diff.py` | script | `check-diff.py <TASK.json> [--base REF] [--allow GLOB]… [--allow-ledger]` → `OK …`, exit 0/1 | Stdlib-only diff-vs-`TASK` scope check: protected paths, `ro`, outside-`rw` |
 | `plugins/coordinator-guard/index.ts` | plugin | id `coordinator.guard` (optional) | `execute.before`/`execute.after` hooks + session events: pre-dispatch validation, child binding, reply capture to `.artifacts/<id>.json`, `tree.json` upserts; unexpected errors fail open, validation failures fail closed |
-| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `CheckDiffTests` (13 tests) | Stdlib `unittest` for all 3 scripts: `python3 -m unittest discover -s tests` |
+| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `CheckDiffTests`, `AgentPermissionTests` (16 tests) | Stdlib `unittest` for all 3 scripts plus subagent permission ordering: `python3 -m unittest discover -s tests` |
 
 Runtime-generated (in the *host project*, never in this pack): `.agent/logs/<task_id>.log` (oversized checker/test output, ref `log:<task_id>`) and `.artifacts/<id>.json` (captured child envelopes, ref `artifact:<id>`).
 
@@ -128,7 +128,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "scripts/validate-tree.py", "kind": "script", "id": null, "invocation": "python3 scripts/validate-tree.py [path=.agent/tree.json]", "installed_path": ".opencode/scripts/validate-tree.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only tree.json validator: structure, deps/cycles, RUNNING rw disjointness; exit 0/1"},
     {"path": "scripts/check-diff.py", "kind": "script", "id": null, "invocation": "python3 scripts/check-diff.py <TASK.json> [--base REF] [--allow GLOB]... [--allow-ledger]", "installed_path": ".opencode/scripts/check-diff.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only diff-vs-TASK scope check (protected paths, ro, outside rw); exit 0/1"},
     {"path": "plugins/coordinator-guard/index.ts", "kind": "plugin", "id": "coordinator.guard", "installed_path": ".opencode/plugins/coordinator-guard/index.ts", "required": false, "consumers": ["opencode"], "purpose": "optional pre-dispatch gate (execute.before), child binding (execute.after), reply capture to .artifacts/, tree.json upserts; delegates shape checks to scripts/validate-envelope.py"},
-    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "13 stdlib unittest tests: EnvelopeTests, TreeTests, CheckDiffTests"}
+    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "16 stdlib unittest tests: EnvelopeTests, TreeTests, CheckDiffTests, AgentPermissionTests"}
   ]
 }
 ```
@@ -221,7 +221,7 @@ Persistent, git-grounded state lives in the **project's** `.agent/` directory, s
 
 ## Tool surface
 
-Agents see only OpenCode's core deterministic tools — `read`/`edit`/`write`/`grep`/`glob` (filesystem), `shell` (including `git worktree` for the coordinator), `skill`, `subagent`, `question`, and web fetch/search — gated per agent by the permission rules above. The pack defines **no MCP servers**, so nothing beyond the core set is exposed by default. If a project adds MCP servers of its own, keep the surface lean the same way: deny the `execute` (Code Mode) action for subagents (done in every subagent here), and deny specific MCP tool actions (`<server>_<tool>` permission resources) per agent in frontmatter rather than exposing every domain tool to every role.
+Agents see only OpenCode's core deterministic tools — `read`/`edit`/`write`/`grep`/`glob` (filesystem), `shell` (including `git worktree` for the coordinator), `skill`, `subagent`, `question`, and web fetch/search — gated per agent by the permission rules above. The pack defines **no MCP servers**, so nothing beyond the core set is exposed by default. If a project adds MCP servers of its own, keep the surface lean the same way: subagents here deny `*` first and then allow core actions only, which also denies the `execute` (Code Mode) action and every MCP tool action (`<server>_<tool>`) whatever servers the host project enables. The deny-all matters beyond leanness: in OpenCode V2 an `execute` deny by itself *lists Code Mode's tools directly* as top-level tools, and some providers reject the whole request when any listed tool schema is recursive (`Recursive JSON schemas are not currently supported`), so an `execute` deny without the preceding `*` deny can make every subagent dispatch fail on those providers. To give a subagent a specific MCP/plugin tool, add an explicit `allow` for its `<server>_<tool>` action after the deny-all in that agent's frontmatter.
 
 ## Workflow and quality gates
 
@@ -243,8 +243,9 @@ Boundaries are enforced by OpenCode permission rules in each agent's frontmatter
 
 - `explorer`: edits and shell denied entirely
 - `verifier`: edits denied; shell denied except read-only `git diff`, `git status`, `git log`, and `git show`
-- `builder`: subagents, user questions, and Code Mode (`execute`) denied; edits to `.opencode/**`, `specs/**`, and the `.agent/` ledger files denied; `git push`, `git commit`, `git merge`, `git reset --hard`, `git checkout`, `git restore`, and `git worktree` denied
-- `explorer`/`verifier`: Code Mode (`execute`) denied as well
+- every subagent: all actions denied (`*`) first, then core actions allowed (`read`, `external_directory`, `glob`, `grep`, `skill`, `webfetch`, `websearch`, plus `edit`/`shell` for `builder` and shell for `verifier` — later, narrower denies still win), so MCP/plugin tools and Code Mode (`execute`) never reach a subagent's tool payload
+- `builder`: subagents and user questions denied; edits to `.opencode/**`, `specs/**`, and the `.agent/` ledger files denied; `git push`, `git commit`, `git merge`, `git reset --hard`, `git checkout`, `git restore`, and `git worktree` denied
+- `explorer`/`verifier`: edits and (except verifier's read-only git commands) shell denied as well
 - `coordinator`: subagents denied except `builder`, `explorer`, and `verifier`; shell asks before running anything other than the routine git inspection commands above (approved command prefixes are saved per project)
 
 Add project-specific locked paths (for example, acceptance-test directories) to the `builder` edit-deny rules and to the coordinator's protected-path diff check in `agents/coordinator.md`.

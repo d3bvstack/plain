@@ -2,8 +2,10 @@
 """Tests for scripts/validate-envelope.py, validate-tree.py, check-diff.py.
 Run from the pack root: python3 -m unittest discover -s tests -v
 """
+import fnmatch
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -218,6 +220,71 @@ class CheckDiffTests(unittest.TestCase):
              "--allow", "task.json", "--allow-ledger"],
             capture_output=True, text=True, cwd=d)
         self.assertEqual(r.returncode, 0, r.stdout)
+
+
+def agent_rules(agent):
+    """Parse (action, resource, effect) permission rules from agents/<agent>.md frontmatter."""
+    text = open(os.path.join(ROOT, "agents", agent + ".md")).read()
+    fm = text.split("---", 2)[1]
+    rules, cur = [], {}
+    for line in fm.splitlines():
+        m = re.match(r'\s*- action: (?:"([^"]*)"|(\S+))', line)
+        if m:
+            if cur:
+                rules.append(cur)
+            cur = {"action": m.group(1) if m.group(1) is not None else m.group(2)}
+            continue
+        m = re.match(r'\s+(resource|effect): (?:"([^"]*)"|(\S+))', line)
+        if m and cur:
+            cur[m.group(1)] = m.group(2) if m.group(2) is not None else m.group(3)
+    if cur:
+        rules.append(cur)
+    return rules
+
+
+def effect(rules, action, resource):
+    """Last matching rule wins (OpenCode V2 permission semantics)."""
+    result = None
+    for r in rules:
+        if fnmatch.fnmatchcase(action, r["action"]) and \
+                fnmatch.fnmatchcase(resource, r["resource"]):
+            result = r["effect"]
+    return result
+
+
+class AgentPermissionTests(unittest.TestCase):
+    # Regression guard: an `execute` deny in V2 lists Code Mode (MCP) tools
+    # directly; subagents must deny-all first so no MCP/plugin tool schema
+    # (recursive ones break some providers) reaches the model payload.
+    def test_subagents_deny_all_first_and_deny_execute(self):
+        for agent in ("builder", "explorer", "verifier"):
+            rules = agent_rules(agent)
+            self.assertEqual(rules[0], {"action": "*", "resource": "*", "effect": "deny"}, agent)
+            self.assertEqual(effect(rules, "execute", "*"), "deny", agent)
+            self.assertEqual(effect(rules, "figma_use_figma", "*"), "deny", agent)
+            self.assertEqual(effect(rules, "github_search_issues", "*"), "deny", agent)
+            self.assertEqual(effect(rules, "subagent", "builder"), "deny", agent)
+            self.assertEqual(effect(rules, "read", "src/a.ts"), "allow", agent)
+
+    def test_builder_protected_paths_and_git_still_denied(self):
+        rules = agent_rules("builder")
+        self.assertEqual(effect(rules, "edit", "src/a.ts"), "allow")
+        for p in (".opencode/agents/builder.md", "specs/api.md", ".agent/spec.md",
+                  ".agent/contracts/x.md", ".agent/decisions.log", ".agent/tree.json"):
+            self.assertEqual(effect(rules, "edit", p), "deny", p)
+        self.assertEqual(effect(rules, "shell", "true"), "allow")
+        self.assertEqual(effect(rules, "shell", "git push origin main"), "deny")
+        self.assertEqual(effect(rules, "shell", "git commit -m x"), "deny")
+
+    def test_explorer_and_verifier_read_only(self):
+        ex = agent_rules("explorer")
+        self.assertEqual(effect(ex, "edit", "src/a.ts"), "deny")
+        self.assertEqual(effect(ex, "shell", "git status"), "deny")
+        vf = agent_rules("verifier")
+        self.assertEqual(effect(vf, "edit", "src/a.ts"), "deny")
+        self.assertEqual(effect(vf, "shell", "true"), "deny")
+        for cmd in ("git diff HEAD", "git status --short", "git log -1", "git show HEAD"):
+            self.assertEqual(effect(vf, "shell", cmd), "allow", cmd)
 
 
 if __name__ == "__main__":

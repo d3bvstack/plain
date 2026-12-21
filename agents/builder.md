@@ -3,6 +3,42 @@ description: Implements one scoped change assigned by the coordinator. Use for w
 mode: subagent
 steps: 60
 permissions:
+  # Deny-all first, then allow core actions only. Required, not just lean:
+  # in OpenCode V2 an `execute` deny lists Code Mode's tools (every MCP tool)
+  # directly, and some providers reject the whole request when any listed
+  # tool schema is recursive ("Recursive JSON schemas are not currently
+  # supported"). The "*" deny keeps MCP/plugin tools out of the payload;
+  # specific denies below still win over the allows (last match wins).
+  - action: "*"
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: external_directory
+    resource: "*"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: edit
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: allow
+  - action: skill
+    resource: "*"
+    effect: allow
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: websearch
+    resource: "*"
+    effect: allow
   - action: subagent
     resource: "*"
     effect: deny

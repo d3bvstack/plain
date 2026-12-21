@@ -3,6 +3,38 @@ description: Read-only adversarial reviewer. Use to audit a diff against stated 
 mode: subagent
 steps: 25
 permissions:
+  # Deny-all first, then allow core actions only (see builder.md): an
+  # `execute` deny alone lists MCP tools directly, and recursive tool
+  # schemas make some providers reject the request outright. The blanket
+  # shell deny below still wins over the shell allow; the read-only git
+  # allows after it re-enable exactly those commands.
+  - action: "*"
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: external_directory
+    resource: "*"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: allow
+  - action: skill
+    resource: "*"
+    effect: allow
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: websearch
+    resource: "*"
+    effect: allow
   - action: edit
     resource: "*"
     effect: deny
