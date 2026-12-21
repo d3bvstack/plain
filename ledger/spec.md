@@ -2,7 +2,7 @@
 
 Canonical source of truth for the task. Referenced as `spec:<id>@v<n>`.
 Written only by the coordinator; read-only to all subagents. Bump `@v<n>`
-on every change — never edit a versioned section in place.
+on every change. Never edit a versioned section in place.
 
 ## main@v1
 

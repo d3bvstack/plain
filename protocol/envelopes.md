@@ -7,7 +7,7 @@ Internal agent-to-agent traffic uses **two-phase generation + compact JSON envel
 3. **Pointer-first payloads:** pass refs instead of inline code, diffs, or logs. Large payloads are written to artifact files and referenced.
 4. **Caps:** `notes` is an array of short factual strings totaling ≤120 words (`RES`) or ≤80 words (`VER`). Full checker output goes to a log/artifact file, never into an envelope beyond a short digest in `notes`.
 
-Enforcement levels in OpenCode: envelope *shape* is gated by `scripts/validate-envelope.py` (strict per-type key allowlists, `d == 1`, `bud.turns` below the target's `steps` ceiling, `PASS` never with a failing `chk` — including a partial `"passed/total"` test string). When the `coordinator-guard` plugin is installed (`.opencode/plugins/coordinator-guard/`), it runs that validator on every dispatch to `builder`/`explorer`/`verifier` **before** the subagent tool executes (plus agent↔`mode`, verifier `rw: []`, duplicate-RUNNING and parallel-builder `rw`-overlap checks), and validates/captures each child's final reply to `.artifacts/<id>.json` on completion, upserting `tree.json` nodes when a ledger exists. The coordinator still re-validates every reply at Tier 0 (defense if the plugin is absent) and reprompts once on failure. Per-task `rw`/`ro` *diff* scope is enforced at integration by `scripts/check-diff.py`; `bud.tok`/`bud.s` remain advisory. Hard path/permission boundaries remain the static permission rules in `agents/*.md` and `opencode.jsonc`.
+Enforcement levels in OpenCode: envelope *shape* is gated by `scripts/validate-envelope.py` (strict per-type key allowlists, `d == 1`, `bud.turns` below the target's `steps` ceiling, `PASS` never with a failing `chk`, including a partial `"passed/total"` test string). When the `coordinator-guard` plugin is installed (`.opencode/plugins/coordinator-guard/`), it runs that validator on every dispatch to `builder`/`explorer`/`verifier` **before** the subagent tool executes (plus agent and mode match, verifier `rw: []`, duplicate-RUNNING and parallel-builder `rw`-overlap checks), and validates/captures each child's final reply to `.artifacts/<id>.json` on completion, upserting `tree.json` nodes when a ledger exists. The coordinator still re-validates every reply at Tier 0 (defense if the plugin is absent) and reprompts once on failure. Per-task `rw`/`ro` *diff* scope is enforced at integration by `scripts/check-diff.py`. `bud.tok`/`bud.s` remain advisory. Hard path/permission boundaries remain the static permission rules in `agents/*.md` and `opencode.jsonc`.
 
 ## Pointer references
 
@@ -35,23 +35,23 @@ Unresolvable refs are never guessed at: reply `ESCALATE` with `blk.k: "env_missi
 | `rw` / `ro` | Editable file globs / protected globs for this task (prompt-level scope; static deny rules are the backstop) |
 | `skills` | Skill IDs to load before starting, if available |
 | `done` | Deterministic acceptance commands (e.g. `pnpm typecheck`, `pnpm test tests/auth/refresh`) |
-| `verify` | `none` \| `gate` \| `always` — whether Tier 2 verification applies |
+| `verify` | `none` \| `gate` \| `always`. Whether Tier 2 verification applies. |
 | `bud` | `{tok, turns, s}` advisory budget; `turns` must be < the agent's `steps` ceiling (builder 60, explorer/verifier 25), validator-enforced |
 | `st` | Result status: `PASS` \| `FAIL` \| `ESCALATE` \| `BUDGET` |
 | `diff` / `chg` | `git:<base>..<head>` ref (or `"working-tree"` when uncommitted) / changed files |
-| `chk` | `{build, type, lint, test}` — `1` pass, `0` fail, `null` n/a; `test` is `"passed/total"` or `1`/`0` |
+| `chk` | `{build, type, lint, test}`. `1` pass, `0` fail, `null` n/a; `test` is `"passed/total"` or `1`/`0`. |
 | `notes` | Factual bullets, capped (above); key choices, edge cases, trade-offs |
 | `data` | Optional compact string: TSV inventory (explorer) or digest |
 | `blk` | `null`, or `{k, ref, ask, delta?}` with `k` ∈ `contract_conflict \| spec_ambiguity \| env_missing \| repeated_failure \| unsafe_action \| merge_conflict` |
 | `v` | Verifier verdict: `PASS` \| `FAIL` \| `ESCALATE` |
-| `def` | Defect list `[{s, c, loc, i, fix}]` — `s` ∈ `C\|H\|M\|L`; `c` ∈ `cor\|sec\|ctr\|con\|mnt\|tst\|prf`; `loc` is `path:line` or `sym:...`; `i` is the issue plus a concrete failure scenario; `fix` is actionable |
+| `def` | Defect list `[{s, c, loc, i, fix}]`. `s` ∈ `C\|H\|M\|L`; `c` ∈ `cor\|sec\|ctr\|con\|mnt\|tst\|prf`; `loc` is `path:line` or `sym:...`; `i` is the issue plus a concrete failure scenario; `fix` is actionable. |
 | `tok` | Tokens consumed if known; omit rather than invent |
 
 ## Envelopes
 
 Schema: `protocol/envelopes.schema.json`. Validate with `python3 .opencode/scripts/validate-envelope.py <file>` (reads stdin by default; prints `OK <t> <id>` or the list of violations, exit 1).
 
-### `TASK` (coordinator → subagent, the entire dispatched prompt)
+### `TASK` (coordinator to subagent, the entire dispatched prompt)
 
 ```json
 {
@@ -71,7 +71,7 @@ Schema: `protocol/envelopes.schema.json`. Validate with `python3 .opencode/scrip
 }
 ```
 
-### `RES` (builder/explorer → coordinator, the entire final message)
+### `RES` (builder/explorer to coordinator, the entire final message)
 
 ```json
 {
@@ -87,9 +87,9 @@ Schema: `protocol/envelopes.schema.json`. Validate with `python3 .opencode/scrip
 }
 ```
 
-`ESCALATE` requires a non-null `blk`; `BUDGET` means the task is incomplete (e.g. `steps` ceiling reached) — `chg` lists what was finished and `notes` say what remains.
+`ESCALATE` requires a non-null `blk`; `BUDGET` means the task is incomplete (for example, `steps` ceiling reached). `chg` lists what was finished and `notes` say what remains.
 
-### `VER` (verifier → coordinator, the entire final message)
+### `VER` (verifier to coordinator, the entire final message)
 
 ```json
 {

@@ -1,5 +1,5 @@
 ---
-description: Read-only codebase exploration. Use to map unfamiliar areas, trace callers/dependencies, or inventory files and invariants before planning — returns a compact distilled map instead of raw dumps.
+description: Read-only codebase exploration. Use to map unfamiliar areas, trace callers/dependencies, or inventory files and invariants before planning. Returns a compact distilled map instead of raw dumps.
 mode: subagent
 steps: 25
 permissions:
@@ -60,7 +60,7 @@ You map the area named in your `TASK` prompt (`protocol/envelopes.md`) and retur
 
 ## Output contract
 
-Reason freely in thinking tokens, then emit **only** one `RES` envelope as your final message — no prose. The map goes in `data` as compact TSV (one row per line, fields `path#Lstart-Lend`, `symbol`, `role`, `risk` separated by tab characters; if >25 rows, write `.artifacts/<id>.tsv` and set `data` to `artifact:<id>`). Invariants, test/check commands, and gaps go in `notes` (≤120 words total) or additional TSV sections. `diff: null`, `chg: []`, `chk` all `null`.
+Reason freely in thinking tokens, then emit **only** one `RES` envelope as your final message. No prose. The map goes in `data` as compact TSV (one row per line, fields `path#Lstart-Lend`, `symbol`, `role`, `risk` separated by tab characters; if >25 rows, write `.artifacts/<id>.tsv` and set `data` to `artifact:<id>`). Invariants, test/check commands, and gaps go in `notes` (≤120 words total) or additional TSV sections. `diff: null`, `chg: []`, `chk` all `null`.
 
 ```json
 {

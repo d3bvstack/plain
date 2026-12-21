@@ -7,15 +7,15 @@ description: Use when writing non-trivial code, refactoring, or auditing diff hy
 
 Optimize for the **next 50 commits** on this repository, not merely making the current test pass.
 
-## Implementation & diff hygiene rules
+## Implementation and diff hygiene rules
 
-1. **Minimal cohesive diff:** change only what the objective requires. Reject drive-by reformatting, renaming, or unrelated file churn.
-2. **Match existing repo idioms:** reuse existing helpers, error types, loggers, and module boundaries before introducing new utilities or dependencies.
-3. **No speculative abstractions:** avoid single-use wrapper layers, premature config knobs, unused extension hooks, or defensive fallbacks for impossible states.
-4. **Shallow, legible control flow:** extract a helper only when it eliminates genuine duplication or clarifies a distinct sub-step; keep nesting shallow via early returns.
-5. **Explicit errors, never swallowed:** propagate typed/contextual errors; never silently return `null`/empty defaults to hide failures.
-6. **Zero dead weight:** remove unused imports, unreachable branches, obsolete helpers, commented-out code, and debug logs introduced by your change.
-7. **Dependency discipline:** do not add a third-party package for logic trivially implemented with the standard library or existing repo dependencies.
+1. **Minimal cohesive diff.** Change only what the objective requires. Reject drive-by reformatting, renaming, or unrelated file churn.
+2. **Match existing repo idioms.** Reuse existing helpers, error types, loggers, and module boundaries before introducing new utilities or dependencies.
+3. **No speculative abstractions.** Avoid single-use wrapper layers, premature config knobs, unused extension hooks, or defensive fallbacks for impossible states.
+4. **Shallow, legible control flow.** Extract a helper only when it eliminates genuine duplication or clarifies a distinct sub-step; keep nesting shallow via early returns.
+5. **Explicit errors, never swallowed.** Propagate typed/contextual errors; never silently return `null`/empty defaults to hide failures.
+6. **Zero dead weight.** Remove unused imports, unreachable branches, obsolete helpers, commented-out code, and debug logs introduced by your change.
+7. **Dependency discipline.** Do not add a third-party package for logic trivially implemented with the standard library or existing repo dependencies.
 
 ## Audit questions (check before claiming PASS)
 

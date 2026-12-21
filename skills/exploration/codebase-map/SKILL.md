@@ -9,10 +9,10 @@ Produce a grounded, compact map so planning and implementation start with exact 
 
 ## Procedure
 
-1. **Locate entry points first** with `grep` (definitions, callers, imports) and targeted `read` slices — do not read whole files unless a slice is insufficient.
-2. **Trace boundary contracts:** public signatures, data schemas, DB/API calls, error types, and concurrency primitives touching the objective.
-3. **Locate existing tests & harness commands:** test paths, fixtures, build/typecheck/lint commands, and any protected acceptance tests.
-4. **Stop once sufficient:** do not map unrelated modules. Target 1,000–2,000 tokens of output.
+1. **Locate entry points first.** Use `grep` (definitions, callers, imports) and targeted `read` slices. Do not read whole files unless a slice is insufficient.
+2. **Trace boundary contracts.** Find public signatures, data schemas, DB/API calls, error types, and concurrency primitives touching the objective.
+3. **Locate existing tests and check commands.** Find test paths, fixtures, build/typecheck/lint commands, and any protected acceptance tests.
+4. **Stop once sufficient.** Do not map unrelated modules. Target 1,000 to 2,000 tokens of output.
 
 ## Output
 
