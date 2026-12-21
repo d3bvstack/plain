@@ -32,30 +32,123 @@ git add .opencode && git commit -m "chore: update opencode pack"
 
 After either install method, start OpenCode in that project. `coordinator` is the default agent, the shared invariants in `AGENTS.md` load every session, and `/verify` is available as a command. Configuration changes reload without a restart.
 
-## Layout
+## Layout — file & codebase inventory
 
-| Path | Role |
-|---|---|
-| `opencode.jsonc` | OpenCode configuration: default agent, instruction loading, subagent depth, shell permission defaults |
-| `AGENTS.md` | Shared invariants loaded every session: topology, scope ownership, protected paths, quality gates, escalation triggers, termination states |
-| `agents/coordinator.md` | Primary agent definition |
-| `agents/builder.md` | Subagent definition |
-| `agents/explorer.md` | Subagent definition |
-| `agents/verifier.md` | Subagent definition |
-| `skills/exploration/codebase-map/SKILL.md` | Read-only codebase mapping skill |
-| `skills/planning/contract-first/SKILL.md` | Scoping and contract-freezing skill |
-| `skills/quality/adversarial-review/SKILL.md` | Skeptical diff-review skill |
-| `skills/quality/maintainability/SKILL.md` | Diff-hygiene and anti-overengineering skill |
-| `commands/*.md` | Slash commands: `/verify`, `/simplify`, `/stacked-commits`, `/api-docs` |
-| `protocol/envelopes.md` | Inter-agent envelope protocol: key legend, pointer-ref resolution, caps, budgets |
-| `protocol/envelopes.schema.json` | Reference JSON Schema for the three envelope types |
-| `ledger/` | Templates the coordinator scaffolds into the project's `.agent/` ledger (`spec.md`, `contracts/`, `decisions.log`, `tree.json`, `logs/`) |
-| `ledger/tree.schema.json` | Reference JSON Schema for `.agent/tree.json` |
-| `scripts/validate-envelope.py` | Stdlib-only envelope validator used as the coordinator's acceptance gate (also invoked by the plugin) |
-| `scripts/validate-tree.py` | Stdlib-only validator for `.agent/tree.json` (structure, deps/cycles, parallel `rw` glob disjointness) |
-| `scripts/check-diff.py` | Stdlib-only diff-vs-`TASK` scope checker: protected paths, `ro`, and outside-`rw` files (`--allow-ledger` exempts coordinator-owned `.agent/` ledger files) |
-| `plugins/coordinator-guard/index.ts` | Optional V2 plugin: pre-dispatch gate for pack subagents, child-session binding, reply capture to `.artifacts/`, `tree.json` upserts |
-| `tests/test_validators.py` | Stdlib `unittest` suite for the three scripts (`python3 -m unittest discover -s tests`) |
+Paths below are pack-relative (POSIX separators), exhaustive (29 tracked files), and explicit — no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+
+### Discovery rules (how OpenCode finds things after install)
+
+| Pattern (installed under `.opencode/`) | ID derived from | Loaded by |
+|---|---|---|
+| `opencode.jsonc` | — (single config) | OpenCode at startup; sets `default_agent`, `instructions[]`, permissions |
+| `AGENTS.md`, `protocol/envelopes.md` | — | OpenCode `instructions[]` in `opencode.jsonc`, every session |
+| `agents/<id>.md` | filename stem = agent id (`coordinator`, `builder`, `explorer`, `verifier`) | OpenCode agent registry (`mode:` + `permissions:` in frontmatter) |
+| `commands/<name>.md` | filename stem = command (`/verify`, …) | OpenCode slash commands (`$ARGUMENTS` = user args) |
+| `skills/<domain>/<id>/SKILL.md` | leaf dir = skill id = frontmatter `name:` (must match, unique across domains) | `skill` tool, on demand, matched on frontmatter `description:` |
+| `plugins/coordinator-guard/index.ts` | plugin `id: "coordinator.guard"` | OpenCode plugin auto-discovery (optional; pack works without it) |
+| `ledger/<rest>` | — | **Not** loaded by OpenCode: templates the coordinator copies to the project's `.agent/<rest>` |
+
+### Human inventory (grouped, every file)
+
+| Path | Kind | ID / entrypoint | Purpose |
+|---|---|---|---|
+| `README.md` | doc | — | This file; not installed/loaded at runtime |
+| `.gitignore` | config | — | Python cache ignores for the pack repo itself; not loaded at runtime |
+| `opencode.jsonc` | config | `default_agent: coordinator` | Default agent, `instructions[]`, `tool_output` caps, `experimental.subagent_depth: 1`, global shell permissions |
+| `AGENTS.md` | instructions | — | Shared invariants every agent loads: topology, scope, protected paths, gates, escalation, termination |
+| `agents/coordinator.md` | agent | `coordinator` (`mode: primary`, no `steps` cap) | Only user-facing agent: clarify/plan/delegate/check/integrate; may spawn the 3 subagents, may `question` |
+| `agents/builder.md` | agent | `builder` (`mode: subagent`, `steps: 60`) | Implements one scoped change in `TASK.rw` files; never spawns/asks/commits |
+| `agents/explorer.md` | agent | `explorer` (`mode: subagent`, `steps: 25`) | Read-only codebase mapping; edits/shell denied |
+| `agents/verifier.md` | agent | `verifier` (`mode: subagent`, `steps: 25`) | Read-only adversarial diff review vs criteria; edits denied |
+| `commands/verify.md` | command | `/verify` (`agent: verifier`, `subagent: true`) | Runs `verifier` on current diff; optional criteria in `$ARGUMENTS` |
+| `commands/simplify.md` | command | `/simplify` (inline) | Behavior-preserving simplification pass over current diff |
+| `commands/stacked-commits.md` | command | `/stacked-commits` (inline) | Sequences uncommitted changes into stacked reviewable commits; never pushes |
+| `commands/api-docs.md` | command | `/api-docs` (`subagent: false`, inline) | Docs + idiomatic-naming pass over current diff |
+| `skills/exploration/codebase-map/SKILL.md` | skill | id `codebase-map`, domain `exploration` | Compact, ref-exact codebase maps before planning |
+| `skills/planning/contract-first/SKILL.md` | skill | id `contract-first`, domain `planning` | Freeze spec/contracts/scope/acceptance before implementation |
+| `skills/quality/adversarial-review/SKILL.md` | skill | id `adversarial-review`, domain `quality` | Tier 2 skeptical review checklist + severity calibration |
+| `skills/quality/maintainability/SKILL.md` | skill | id `maintainability`, domain `quality` | Diff hygiene / anti-overengineering rules |
+| `protocol/envelopes.md` | protocol | envelope types `TASK`/`RES`/`VER` | Key legend, pointer refs (`path#L`, `sym:`, `git:`, `spec:`, `ctr:`, `artifact:`, `log:`), caps, budgets |
+| `protocol/envelopes.schema.json` | schema | JSON Schema draft 2020-12, `$id` `…/schemas/envelopes.schema.json` | Reference schema for the 3 envelopes; `scripts/validate-envelope.py` is the enforced gate |
+| `ledger/spec.md` | ledger-template | installed `.agent/spec.md` (`spec:<id>@v<n>`) | Versioned spec; coordinator-only writer |
+| `ledger/contracts/README.md` | ledger-template | installed `.agent/contracts/README.md` (`ctr:<mod>@v<n>`) | Contract-module conventions; coordinator-only writer |
+| `ledger/decisions.log` | ledger-template | installed `.agent/decisions.log` (`adr:<n> \| …`) | Append-only ADR log; coordinator appends |
+| `ledger/tree.json` | ledger-template | installed `.agent/tree.json` (seed `root_id: root`, empty `nodes`) | Task DAG; plugin upserts, coordinator owns structure |
+| `ledger/tree.schema.json` | schema | JSON Schema draft 2020-12, `$id` `…/schemas/tree.schema.json` | Reference schema for `.agent/tree.json`; enforced by `scripts/validate-tree.py` |
+| `ledger/logs/.gitkeep` | ledger-template | installed `.agent/logs/` | Keeps the otherwise-empty log dir in git; receives `log:<task_id>` files |
+| `scripts/validate-envelope.py` | script | `validate-envelope.py [file\|stdin]` → `OK <t> <id>`, exit 0/1 | Stdlib-only TASK/RES/VER validator; coordinator Tier 0 gate + plugin delegate |
+| `scripts/validate-tree.py` | script | `validate-tree.py [path=.agent/tree.json]` → `OK <root_id> <n> nodes`, exit 0/1 | Stdlib-only `tree.json` validator: structure, deps/cycles, RUNNING-sibling `rw` disjointness |
+| `scripts/check-diff.py` | script | `check-diff.py <TASK.json> [--base REF] [--allow GLOB]… [--allow-ledger]` → `OK …`, exit 0/1 | Stdlib-only diff-vs-`TASK` scope check: protected paths, `ro`, outside-`rw` |
+| `plugins/coordinator-guard/index.ts` | plugin | id `coordinator.guard` (optional) | `execute.before`/`execute.after` hooks + session events: pre-dispatch validation, child binding, reply capture to `.artifacts/<id>.json`, `tree.json` upserts; unexpected errors fail open, validation failures fail closed |
+| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `CheckDiffTests` (13 tests) | Stdlib `unittest` for all 3 scripts: `python3 -m unittest discover -s tests` |
+
+Runtime-generated (in the *host project*, never in this pack): `.agent/logs/<task_id>.log` (oversized checker/test output, ref `log:<task_id>`) and `.artifacts/<id>.json` (captured child envelopes, ref `artifact:<id>`).
+
+### Machine-readable manifest
+
+Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plugin id, else `null`) · `installed_path` (where it lands in the host project; `null` = not loaded at runtime) · `required` (pack fails/misbehaves without it) · `consumers` (who loads/calls it) · `purpose` (one clause).
+
+<!-- inventory:start -->
+```json
+{
+  "pack": "lean-multi-agent",
+  "version": "1.2.0",
+  "installed_root": ".opencode",
+  "ledger_root_in_host_project": ".agent",
+  "generated_in_host_project_not_in_pack": [
+    ".agent/logs/<task_id>.log",
+    ".artifacts/<id>.json"
+  ],
+  "files": [
+    {"path": "README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["humans", "machines-reading-docs"], "purpose": "pack documentation and inventory"},
+    {"path": ".gitignore", "kind": "config", "id": null, "installed_path": null, "required": false, "consumers": ["git"], "purpose": "ignore Python caches in pack repo"},
+    {"path": "opencode.jsonc", "kind": "config", "id": null, "installed_path": ".opencode/opencode.jsonc", "required": true, "consumers": ["opencode"], "purpose": "default_agent=coordinator; instructions; tool_output caps; subagent_depth=1; global shell permissions"},
+    {"path": "AGENTS.md", "kind": "instructions", "id": null, "installed_path": ".opencode/AGENTS.md", "required": true, "consumers": ["opencode:instructions[]", "all agents"], "purpose": "shared invariants loaded every session"},
+    {"path": "agents/coordinator.md", "kind": "agent", "id": "coordinator", "mode": "primary", "steps": null, "installed_path": ".opencode/agents/coordinator.md", "required": true, "consumers": ["opencode"], "purpose": "only user-facing agent; spawns builder/explorer/verifier; may question user"},
+    {"path": "agents/builder.md", "kind": "agent", "id": "builder", "mode": "subagent", "steps": 60, "installed_path": ".opencode/agents/builder.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=write_isolated)"], "purpose": "implements one scoped change; protected-path edits denied"},
+    {"path": "agents/explorer.md", "kind": "agent", "id": "explorer", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/explorer.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=read_only)"], "purpose": "read-only codebase mapping"},
+    {"path": "agents/verifier.md", "kind": "agent", "id": "verifier", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/verifier.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=read_only,rw=[])"], "purpose": "read-only adversarial review vs acceptance criteria"},
+    {"path": "commands/verify.md", "kind": "command", "id": "/verify", "frontmatter": {"agent": "verifier", "subagent": true}, "installed_path": ".opencode/commands/verify.md", "required": false, "consumers": ["opencode"], "purpose": "run verifier subagent on current diff"},
+    {"path": "commands/simplify.md", "kind": "command", "id": "/simplify", "frontmatter": {}, "installed_path": ".opencode/commands/simplify.md", "required": false, "consumers": ["opencode"], "purpose": "inline behavior-preserving simplification of current diff"},
+    {"path": "commands/stacked-commits.md", "kind": "command", "id": "/stacked-commits", "frontmatter": {}, "installed_path": ".opencode/commands/stacked-commits.md", "required": false, "consumers": ["opencode"], "purpose": "sequence uncommitted changes into stacked commits; never pushes"},
+    {"path": "commands/api-docs.md", "kind": "command", "id": "/api-docs", "frontmatter": {"subagent": false}, "installed_path": ".opencode/commands/api-docs.md", "required": false, "consumers": ["opencode"], "purpose": "inline docs and idiomatic-naming pass over current diff"},
+    {"path": "skills/exploration/codebase-map/SKILL.md", "kind": "skill", "id": "codebase-map", "domain": "exploration", "installed_path": ".opencode/skills/exploration/codebase-map/SKILL.md", "required": false, "consumers": ["skill:codebase-map"], "purpose": "produce compact ref-exact codebase maps"},
+    {"path": "skills/planning/contract-first/SKILL.md", "kind": "skill", "id": "contract-first", "domain": "planning", "installed_path": ".opencode/skills/planning/contract-first/SKILL.md", "required": false, "consumers": ["skill:contract-first"], "purpose": "freeze spec/contracts/scope/acceptance before implementation"},
+    {"path": "skills/quality/adversarial-review/SKILL.md", "kind": "skill", "id": "adversarial-review", "domain": "quality", "installed_path": ".opencode/skills/quality/adversarial-review/SKILL.md", "required": false, "consumers": ["skill:adversarial-review", "verifier"], "purpose": "Tier 2 skeptical review checklist and severity calibration"},
+    {"path": "skills/quality/maintainability/SKILL.md", "kind": "skill", "id": "maintainability", "domain": "quality", "installed_path": ".opencode/skills/quality/maintainability/SKILL.md", "required": false, "consumers": ["skill:maintainability", "builder", "verifier"], "purpose": "diff hygiene and anti-overengineering rules"},
+    {"path": "protocol/envelopes.md", "kind": "protocol", "id": null, "installed_path": ".opencode/protocol/envelopes.md", "required": true, "consumers": ["opencode:instructions[]", "all agents", "scripts/validate-envelope.py"], "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"},
+    {"path": "protocol/envelopes.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/protocol/envelopes.schema.json", "required": false, "consumers": ["humans", "machines"], "purpose": "reference JSON Schema (draft 2020-12) for TASK/RES/VER; validator script is enforced gate"},
+    {"path": "ledger/spec.md", "kind": "ledger-template", "id": null, "installed_path": ".agent/spec.md", "required": false, "consumers": ["coordinator"], "purpose": "seed for versioned spec spec:<id>@v<n>; coordinator-only writer"},
+    {"path": "ledger/contracts/README.md", "kind": "ledger-template", "id": null, "installed_path": ".agent/contracts/README.md", "required": false, "consumers": ["coordinator"], "purpose": "contract module conventions ctr:<mod>@v<n>; coordinator-only writer"},
+    {"path": "ledger/decisions.log", "kind": "ledger-template", "id": null, "installed_path": ".agent/decisions.log", "required": false, "consumers": ["coordinator"], "purpose": "seed for append-only ADR log adr:<n>|decision|reason|affected_paths"},
+    {"path": "ledger/tree.json", "kind": "ledger-template", "id": null, "installed_path": ".agent/tree.json", "required": false, "consumers": ["coordinator", "plugins/coordinator-guard"], "purpose": "seed task DAG (root_id=root, nodes={}); validated by scripts/validate-tree.py"},
+    {"path": "ledger/tree.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/ledger/tree.schema.json", "required": false, "consumers": ["coordinator", "scripts/validate-tree.py"], "purpose": "reference JSON Schema (draft 2020-12) for .agent/tree.json"},
+    {"path": "ledger/logs/.gitkeep", "kind": "ledger-template", "id": null, "installed_path": ".agent/logs/.gitkeep", "required": false, "consumers": ["git"], "purpose": "keep .agent/logs/ directory in git"},
+    {"path": "scripts/validate-envelope.py", "kind": "script", "id": null, "invocation": "python3 scripts/validate-envelope.py [file|stdin]", "installed_path": ".opencode/scripts/validate-envelope.py", "required": true, "consumers": ["coordinator", "plugins/coordinator-guard"], "purpose": "stdlib-only TASK/RES/VER validator; exit 0 OK / 1 violations"},
+    {"path": "scripts/validate-tree.py", "kind": "script", "id": null, "invocation": "python3 scripts/validate-tree.py [path=.agent/tree.json]", "installed_path": ".opencode/scripts/validate-tree.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only tree.json validator: structure, deps/cycles, RUNNING rw disjointness; exit 0/1"},
+    {"path": "scripts/check-diff.py", "kind": "script", "id": null, "invocation": "python3 scripts/check-diff.py <TASK.json> [--base REF] [--allow GLOB]... [--allow-ledger]", "installed_path": ".opencode/scripts/check-diff.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only diff-vs-TASK scope check (protected paths, ro, outside rw); exit 0/1"},
+    {"path": "plugins/coordinator-guard/index.ts", "kind": "plugin", "id": "coordinator.guard", "installed_path": ".opencode/plugins/coordinator-guard/index.ts", "required": false, "consumers": ["opencode"], "purpose": "optional pre-dispatch gate (execute.before), child binding (execute.after), reply capture to .artifacts/, tree.json upserts; delegates shape checks to scripts/validate-envelope.py"},
+    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "13 stdlib unittest tests: EnvelopeTests, TreeTests, CheckDiffTests"}
+  ]
+}
+```
+<!-- inventory:end -->
+
+Consistency check (manifest paths ≡ tracked files) — run from pack root, expect `IN-SYNC 29 files`:
+
+```sh
+python3 - <<'PY'
+import json, re, subprocess
+md = open('README.md').read()
+fence = chr(96) * 3
+block = re.search(r'inventory:start.*?' + fence + r'json(.*?)' + fence, md, re.S).group(1)
+listed = sorted(f['path'] for f in json.loads(block)['files'])
+tracked = sorted(subprocess.check_output(['git', 'ls-files'], text=True).split())
+ok = listed == tracked
+print('IN-SYNC', len(tracked), 'files' if ok else
+      f'DRIFT listed-only={sorted(set(listed)-set(tracked))} tracked-only={sorted(set(tracked)-set(listed))}')
+PY
+```
 
 ## Agents
 
