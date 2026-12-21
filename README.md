@@ -174,12 +174,12 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 
 ## Commands
 
-| Command | Effect |
-|---|---|
-| `/verify [criteria]` | Runs the `verifier` subagent against the current diff (`git status` + `git diff --stat HEAD` are included in the prompt). Pass acceptance criteria as arguments, or omit them to have the verifier infer criteria from the surrounding code and tests. |
-| `/simplify [scope]` | Inline pass over the current diff applying safe simplifications (net less code, behavior preserved): removes overdefensive validation, one-use helpers, over-generalized functions, and redundant tests; runs checks and reports the net change, or reports that there is nothing worth simplifying. |
-| `/stacked-commits [instructions]` | Sequences the uncommitted change set into stacked, individually reviewable commits (neither trivial nor mega), each left building and passing its relevant checks. Reports clean trees instead of rewriting history. Does not push. |
-| `/api-docs [scope]` | Inline documentation pass over the diff in public-documentation quality (plain, readable, no em dashes or jargon), plus idiomatic naming for new or changed identifiers in whatever language the diff touches. Runs formatting and checks for touched modules. |
+| Command | File | Frontmatter | Effect |
+|---|---|---|---|
+| `/verify [criteria]` | `commands/verify.md` | `agent: verifier`, `subagent: true` | Runs the `verifier` subagent against the current diff (`git status` + `git diff --stat HEAD` are included in the prompt). Pass acceptance criteria as arguments, or omit them to have the verifier infer criteria from the surrounding code and tests. |
+| `/simplify [scope]` | `commands/simplify.md` | — (`description:` only) | Inline pass over the current diff applying safe simplifications (net less code, behavior preserved): removes overdefensive validation, one-use helpers, over-generalized functions, and redundant tests; runs checks and reports the net change, or reports that there is nothing worth simplifying. |
+| `/stacked-commits [instructions]` | `commands/stacked-commits.md` | — (`description:` only) | Sequences the uncommitted change set into stacked, individually reviewable commits (neither trivial nor mega), each left building and passing its relevant checks. Reports clean trees instead of rewriting history. Does not push. |
+| `/api-docs [scope]` | `commands/api-docs.md` | `subagent: false` | Inline documentation pass over the diff in public-documentation quality (plain, readable, no em dashes or jargon), plus idiomatic naming for new or changed identifiers in whatever language the diff touches. Runs formatting and checks for touched modules. |
 
 ## Configuration
 
