@@ -165,12 +165,12 @@ Subagents receive self-contained `TASK` envelopes and reply with single `RES`/`V
 
 Skills load on demand through the `skill` tool; OpenCode advertises each skill by its `description`. They are organized in a two-level hierarchy — domain directory → skill directory (`skills/<domain>/<skill-id>/SKILL.md`) — so the library can grow by domain without flattening trigger semantics. Note the skill **ID is the leaf directory name** (`skills/quality/adversarial-review/` → `adversarial-review`); keep leaf names unique across domains. Each skill's frontmatter stays minimal (`name` + a short `description` beginning "Use when …", which carries the trigger phrasing OpenCode shows the model).
 
-| Skill ID | Use when |
-|---|---|
-| `codebase-map` | Mapping unfamiliar code, tracing callers, or summarizing architecture and invariants before planning |
-| `contract-first` | Decomposing multi-file or multi-module work, defining shared interfaces, or deciding inline execution vs. spawning a subagent |
-| `adversarial-review` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
-| `maintainability` | Writing non-trivial code, refactoring, or auditing diff hygiene |
+| Skill ID (leaf dir = frontmatter `name:`) | File | Use when (frontmatter `description:` trigger) |
+|---|---|---|
+| `codebase-map` | `skills/exploration/codebase-map/SKILL.md` | Mapping unfamiliar code, tracing callers, or summarizing architecture and invariants before planning |
+| `contract-first` | `skills/planning/contract-first/SKILL.md` | Decomposing multi-file or multi-module work, defining shared interfaces, or deciding inline execution vs. spawning a subagent |
+| `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
+| `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
 
 ## Commands
 
