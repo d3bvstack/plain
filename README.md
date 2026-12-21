@@ -2,7 +2,7 @@
 
 **Version 1.2.0**
 
-A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specialized subagents, four on-demand skills, and one review command — enforced through native OpenCode agents, permissions, and configuration, plus deterministic gates: stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand); the plugin only removes the possibility of forgetting.
+A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specialized subagents, five on-demand skills, and four commands — enforced through native OpenCode agents, permissions, and configuration, plus deterministic gates: stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand); the plugin only removes the possibility of forgetting.
 
 ## Install
 
@@ -34,7 +34,7 @@ After either install method, start OpenCode in that project. `coordinator` is th
 
 ## Layout — file & codebase inventory
 
-Paths below are pack-relative (POSIX separators), exhaustive (29 tracked files), and explicit — no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+Paths below are pack-relative (POSIX separators), exhaustive (30 tracked files), and explicit — no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
 
 ### Discovery rules (how OpenCode finds things after install)
 
@@ -68,6 +68,7 @@ Paths below are pack-relative (POSIX separators), exhaustive (29 tracked files),
 | `skills/planning/contract-first/SKILL.md` | skill | id `contract-first`, domain `planning` | Freeze spec/contracts/scope/acceptance before implementation |
 | `skills/quality/adversarial-review/SKILL.md` | skill | id `adversarial-review`, domain `quality` | Tier 2 skeptical review checklist + severity calibration |
 | `skills/quality/maintainability/SKILL.md` | skill | id `maintainability`, domain `quality` | Diff hygiene / anti-overengineering rules |
+| `skills/writing/unslop/SKILL.md` | skill | id `unslop`, domain `writing` | Cut AI tells from writing; stable rule IDs |
 | `protocol/envelopes.md` | protocol | envelope types `TASK`/`RES`/`VER` | Key legend, pointer refs (`path#L`, `sym:`, `git:`, `spec:`, `ctr:`, `artifact:`, `log:`), caps, budgets |
 | `protocol/envelopes.schema.json` | schema | JSON Schema draft 2020-12, `$id` `…/schemas/envelopes.schema.json` | Reference schema for the 3 envelopes; `scripts/validate-envelope.py` is the enforced gate |
 | `ledger/spec.md` | ledger-template | installed `.agent/spec.md` (`spec:<id>@v<n>`) | Versioned spec; coordinator-only writer |
@@ -116,6 +117,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "skills/planning/contract-first/SKILL.md", "kind": "skill", "id": "contract-first", "domain": "planning", "installed_path": ".opencode/skills/planning/contract-first/SKILL.md", "required": false, "consumers": ["skill:contract-first"], "purpose": "freeze spec/contracts/scope/acceptance before implementation"},
     {"path": "skills/quality/adversarial-review/SKILL.md", "kind": "skill", "id": "adversarial-review", "domain": "quality", "installed_path": ".opencode/skills/quality/adversarial-review/SKILL.md", "required": false, "consumers": ["skill:adversarial-review", "verifier"], "purpose": "Tier 2 skeptical review checklist and severity calibration"},
     {"path": "skills/quality/maintainability/SKILL.md", "kind": "skill", "id": "maintainability", "domain": "quality", "installed_path": ".opencode/skills/quality/maintainability/SKILL.md", "required": false, "consumers": ["skill:maintainability", "builder", "verifier"], "purpose": "diff hygiene and anti-overengineering rules"},
+    {"path": "skills/writing/unslop/SKILL.md", "kind": "skill", "id": "unslop", "domain": "writing", "installed_path": ".opencode/skills/writing/unslop/SKILL.md", "required": false, "consumers": ["skill:unslop"], "purpose": "cut AI tells from writing; stable rule IDs"},
     {"path": "protocol/envelopes.md", "kind": "protocol", "id": null, "installed_path": ".opencode/protocol/envelopes.md", "required": true, "consumers": ["opencode:instructions[]", "all agents", "scripts/validate-envelope.py"], "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"},
     {"path": "protocol/envelopes.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/protocol/envelopes.schema.json", "required": false, "consumers": ["humans", "machines"], "purpose": "reference JSON Schema (draft 2020-12) for TASK/RES/VER; validator script is enforced gate"},
     {"path": "ledger/spec.md", "kind": "ledger-template", "id": null, "installed_path": ".agent/spec.md", "required": false, "consumers": ["coordinator"], "purpose": "seed for versioned spec spec:<id>@v<n>; coordinator-only writer"},
@@ -171,6 +173,7 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `contract-first` | `skills/planning/contract-first/SKILL.md` | Decomposing multi-file or multi-module work, defining shared interfaces, or deciding inline execution vs. spawning a subagent |
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
+| `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
 
 ## Commands
 
