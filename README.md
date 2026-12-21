@@ -152,12 +152,12 @@ PY
 
 ## Agents
 
-| Agent | Mode | Responsibility | May spawn | May ask user | May edit |
-|---|---|---|---|---|---|
-| `coordinator` | `primary` | Clarifies requirements, plans, delegates, runs checks, integrates results, reports to the user | `builder`, `explorer`, `verifier` only | Yes (`question` tool) | Yes |
-| `builder` | `subagent` | Implements one scoped change in explicitly listed files | No | No | Yes, except protected paths |
-| `explorer` | `subagent` | Maps unfamiliar code, traces callers and dependencies, inventories invariants | No | No | No |
-| `verifier` | `subagent` | Adversarially reviews a diff against stated acceptance criteria in fresh context | No | No | No |
+| Agent id | File | Mode | `steps` | Responsibility | May spawn | May ask user | May edit |
+|---|---|---|---|---|---|---|---|
+| `coordinator` | `agents/coordinator.md` | `primary` | — (unbounded) | Clarifies requirements, plans, delegates, runs checks, integrates results, reports to the user | `builder`, `explorer`, `verifier` only | Yes (`question` tool) | Yes |
+| `builder` | `agents/builder.md` | `subagent` | 60 | Implements one scoped change in explicitly listed files | No | No | Yes, except protected paths |
+| `explorer` | `agents/explorer.md` | `subagent` | 25 | Maps unfamiliar code, traces callers and dependencies, inventories invariants | No | No | No |
+| `verifier` | `agents/verifier.md` | `subagent` | 25 | Adversarially reviews a diff against stated acceptance criteria in fresh context | No | No | No |
 
 Subagents receive self-contained `TASK` envelopes and reply with single `RES`/`VER` envelopes (see Protocol). The `verifier` receives criteria, scope, and check results only, never the builder's reasoning. Each subagent also carries a `steps` ceiling in its frontmatter (builder 60, explorer/verifier 25) — the hard turn limit behind the protocol's `bud.turns`.
 
