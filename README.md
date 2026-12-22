@@ -1,8 +1,8 @@
 # Lean Multi-Agent Framework for OpenCode
 
-**Version 1.2.0**
+**Version 1.3.0**
 
-A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, three specialized subagents, five on-demand skills, and four commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
+A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, six on-demand skills, and five commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
 
 ## Install
 
@@ -34,7 +34,7 @@ After either install method, start OpenCode in that project. `coordinator` is th
 
 ## Layout: file and codebase inventory
 
-Paths below are pack-relative (POSIX separators), exhaustive (30 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+Paths below are pack-relative (POSIX separators), exhaustive (33 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
 
 ### Discovery rules (how OpenCode finds things after install)
 
@@ -56,17 +56,20 @@ Paths below are pack-relative (POSIX separators), exhaustive (30 tracked files),
 | `.gitignore` | config |. | Python cache ignores for the pack repo itself; not loaded at runtime |
 | `opencode.jsonc` | config | `default_agent: coordinator` | Default agent, `instructions[]`, `tool_output` caps, `experimental.subagent_depth: 1`, global shell permissions |
 | `AGENTS.md` | instructions |. | Shared invariants every agent loads: topology, scope, protected paths, gates, escalation, termination |
-| `agents/coordinator.md` | agent | `coordinator` (`mode: primary`, no `steps` cap) | Only user-facing agent: clarify/plan/delegate/check/integrate; may spawn the 3 subagents, may `question` |
+| `agents/coordinator.md` | agent | `coordinator` (`mode: primary`, no `steps` cap) | Only user-facing agent: clarify/plan/delegate/check/integrate; may spawn the 4 subagents, may `question` |
 | `agents/builder.md` | agent | `builder` (`mode: subagent`, `steps: 60`) | Implements one scoped change in `TASK.rw` files; never spawns/asks/commits |
 | `agents/explorer.md` | agent | `explorer` (`mode: subagent`, `steps: 25`) | Read-only codebase mapping; edits/shell denied |
 | `agents/verifier.md` | agent | `verifier` (`mode: subagent`, `steps: 25`) | Read-only adversarial diff review vs criteria; edits denied |
+| `agents/comment-sweeper.md` | agent | `comment-sweeper` (`mode: subagent`, `steps: 25`) | Read-only classified comment/suppression inventory vs the `comment-sweep` keep-list; edits denied, findings only |
 | `commands/verify.md` | command | `/verify` (`agent: verifier`, `subagent: true`) | Runs `verifier` on current diff; optional criteria in `$ARGUMENTS` |
 | `commands/simplify.md` | command | `/simplify` (inline) | Behavior-preserving simplification pass over current diff |
 | `commands/stacked-commits.md` | command | `/stacked-commits` (inline) | Sequences uncommitted changes into stacked reviewable commits; never pushes |
 | `commands/api-docs.md` | command | `/api-docs` (`subagent: false`, inline) | Docs + idiomatic-naming pass over current diff |
+| `commands/no-comments.md` | command | `/no-comments` (inline coordinator workflow) | Sweep a scope with `comment-sweeper`, audit findings, land accepted deletions/reshapes via `builder` |
 | `skills/exploration/codebase-map/SKILL.md` | skill | id `codebase-map`, domain `exploration` | Compact, ref-exact codebase maps before planning |
 | `skills/planning/contract-first/SKILL.md` | skill | id `contract-first`, domain `planning` | Freeze spec/contracts/scope/acceptance before implementation |
 | `skills/quality/adversarial-review/SKILL.md` | skill | id `adversarial-review`, domain `quality` | Tier 2 skeptical review checklist + severity calibration |
+| `skills/quality/comment-sweep/SKILL.md` | skill | id `comment-sweep`, domain `quality` | Comment keep-list, suppression triage, constraint-encoding ladder, coordinator audit/builder-fix procedure |
 | `skills/quality/maintainability/SKILL.md` | skill | id `maintainability`, domain `quality` | Diff hygiene / anti-overengineering rules |
 | `skills/writing/unslop/SKILL.md` | skill | id `unslop`, domain `writing` | Cut AI tells from writing; stable rule IDs |
 | `protocol/envelopes.md` | protocol | envelope types `TASK`/`RES`/`VER` | Key legend, pointer refs (`path#L`, `sym:`, `git:`, `spec:`, `ctr:`, `artifact:`, `log:`), caps, budgets |
@@ -81,7 +84,7 @@ Paths below are pack-relative (POSIX separators), exhaustive (30 tracked files),
 | `scripts/validate-tree.py` | script | `validate-tree.py [path=.agent/tree.json]` to `OK <root_id> <n> nodes`, exit 0/1 | Stdlib-only `tree.json` validator: structure, deps/cycles, RUNNING-sibling `rw` disjointness |
 | `scripts/check-diff.py` | script | `check-diff.py <TASK.json> [--base REF] [--allow GLOB]… [--allow-ledger]` to `OK …`, exit 0/1 | Stdlib-only diff-vs-`TASK` scope check: protected paths, `ro`, outside-`rw` |
 | `plugins/coordinator-guard/index.ts` | plugin | id `coordinator.guard` (optional) | `execute.before`/`execute.after` hooks + session events: pre-dispatch validation, child binding, reply capture to `.artifacts/<id>.json`, `tree.json` upserts; unexpected errors fail open, validation failures fail closed |
-| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `CheckDiffTests`, `AgentPermissionTests` (16 tests) | Stdlib `unittest` for all 3 scripts plus subagent permission ordering: `python3 -m unittest discover -s tests` |
+| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `CheckDiffTests`, `AgentPermissionTests` (17 tests) | Stdlib `unittest` for all 3 scripts plus subagent permission ordering: `python3 -m unittest discover -s tests` |
 
 Runtime-generated (in the *host project*, never in this pack): `.agent/logs/<task_id>.log` (oversized checker/test output, ref `log:<task_id>`) and `.artifacts/<id>.json` (captured child envelopes, ref `artifact:<id>`).
 
@@ -93,7 +96,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
 ```json
 {
   "pack": "lean-multi-agent",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "installed_root": ".opencode",
   "ledger_root_in_host_project": ".agent",
   "generated_in_host_project_not_in_pack": [
@@ -109,13 +112,16 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "agents/builder.md", "kind": "agent", "id": "builder", "mode": "subagent", "steps": 60, "installed_path": ".opencode/agents/builder.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=write_isolated)"], "purpose": "implements one scoped change; protected-path edits denied"},
     {"path": "agents/explorer.md", "kind": "agent", "id": "explorer", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/explorer.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=read_only)"], "purpose": "read-only codebase mapping"},
     {"path": "agents/verifier.md", "kind": "agent", "id": "verifier", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/verifier.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=read_only,rw=[])"], "purpose": "read-only adversarial review vs acceptance criteria"},
+    {"path": "agents/comment-sweeper.md", "kind": "agent", "id": "comment-sweeper", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/comment-sweeper.md", "required": false, "consumers": ["opencode", "coordinator:TASK(mode=read_only,rw=[])"], "purpose": "read-only classified comment/suppression inventory; report only, never edits"},
     {"path": "commands/verify.md", "kind": "command", "id": "/verify", "frontmatter": {"agent": "verifier", "subagent": true}, "installed_path": ".opencode/commands/verify.md", "required": false, "consumers": ["opencode"], "purpose": "run verifier subagent on current diff"},
     {"path": "commands/simplify.md", "kind": "command", "id": "/simplify", "frontmatter": {}, "installed_path": ".opencode/commands/simplify.md", "required": false, "consumers": ["opencode"], "purpose": "inline behavior-preserving simplification of current diff"},
     {"path": "commands/stacked-commits.md", "kind": "command", "id": "/stacked-commits", "frontmatter": {}, "installed_path": ".opencode/commands/stacked-commits.md", "required": false, "consumers": ["opencode"], "purpose": "sequence uncommitted changes into stacked commits; never pushes"},
     {"path": "commands/api-docs.md", "kind": "command", "id": "/api-docs", "frontmatter": {"subagent": false}, "installed_path": ".opencode/commands/api-docs.md", "required": false, "consumers": ["opencode"], "purpose": "inline docs and idiomatic-naming pass over current diff"},
+    {"path": "commands/no-comments.md", "kind": "command", "id": "/no-comments", "frontmatter": {}, "installed_path": ".opencode/commands/no-comments.md", "required": false, "consumers": ["opencode"], "purpose": "coordinator workflow: comment-sweeper sweep, audit, builder fixes for accepted findings"},
     {"path": "skills/exploration/codebase-map/SKILL.md", "kind": "skill", "id": "codebase-map", "domain": "exploration", "installed_path": ".opencode/skills/exploration/codebase-map/SKILL.md", "required": false, "consumers": ["skill:codebase-map"], "purpose": "produce compact ref-exact codebase maps"},
     {"path": "skills/planning/contract-first/SKILL.md", "kind": "skill", "id": "contract-first", "domain": "planning", "installed_path": ".opencode/skills/planning/contract-first/SKILL.md", "required": false, "consumers": ["skill:contract-first"], "purpose": "freeze spec/contracts/scope/acceptance before implementation"},
     {"path": "skills/quality/adversarial-review/SKILL.md", "kind": "skill", "id": "adversarial-review", "domain": "quality", "installed_path": ".opencode/skills/quality/adversarial-review/SKILL.md", "required": false, "consumers": ["skill:adversarial-review", "verifier"], "purpose": "Tier 2 skeptical review checklist and severity calibration"},
+    {"path": "skills/quality/comment-sweep/SKILL.md", "kind": "skill", "id": "comment-sweep", "domain": "quality", "installed_path": ".opencode/skills/quality/comment-sweep/SKILL.md", "required": false, "consumers": ["skill:comment-sweep", "comment-sweeper", "coordinator", "builder"], "purpose": "comment keep-list, suppression triage, encoding ladder, audit/fix procedure"},
     {"path": "skills/quality/maintainability/SKILL.md", "kind": "skill", "id": "maintainability", "domain": "quality", "installed_path": ".opencode/skills/quality/maintainability/SKILL.md", "required": false, "consumers": ["skill:maintainability", "builder", "verifier"], "purpose": "diff hygiene and anti-overengineering rules"},
     {"path": "skills/writing/unslop/SKILL.md", "kind": "skill", "id": "unslop", "domain": "writing", "installed_path": ".opencode/skills/writing/unslop/SKILL.md", "required": false, "consumers": ["skill:unslop"], "purpose": "cut AI tells from writing; stable rule IDs"},
     {"path": "protocol/envelopes.md", "kind": "protocol", "id": null, "installed_path": ".opencode/protocol/envelopes.md", "required": true, "consumers": ["opencode:instructions[]", "all agents", "scripts/validate-envelope.py"], "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"},
@@ -130,13 +136,13 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "scripts/validate-tree.py", "kind": "script", "id": null, "invocation": "python3 scripts/validate-tree.py [path=.agent/tree.json]", "installed_path": ".opencode/scripts/validate-tree.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only tree.json validator: structure, deps/cycles, RUNNING rw disjointness; exit 0/1"},
     {"path": "scripts/check-diff.py", "kind": "script", "id": null, "invocation": "python3 scripts/check-diff.py <TASK.json> [--base REF] [--allow GLOB]... [--allow-ledger]", "installed_path": ".opencode/scripts/check-diff.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only diff-vs-TASK scope check (protected paths, ro, outside rw); exit 0/1"},
     {"path": "plugins/coordinator-guard/index.ts", "kind": "plugin", "id": "coordinator.guard", "installed_path": ".opencode/plugins/coordinator-guard/index.ts", "required": false, "consumers": ["opencode"], "purpose": "optional pre-dispatch gate (execute.before), child binding (execute.after), reply capture to .artifacts/, tree.json upserts; delegates shape checks to scripts/validate-envelope.py"},
-    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "16 stdlib unittest tests: EnvelopeTests, TreeTests, CheckDiffTests, AgentPermissionTests"}
+    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "17 stdlib unittest tests: EnvelopeTests, TreeTests, CheckDiffTests, AgentPermissionTests"}
   ]
 }
 ```
 <!-- inventory:end -->
 
-Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 29 files`:
+Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 33 files`:
 
 ```sh
 python3 - <<'PY'
@@ -156,12 +162,13 @@ PY
 
 | Agent id | File | Mode | `steps` | Responsibility | May spawn | May ask user | May edit |
 |---|---|---|---|---|---|---|---|
-| `coordinator` | `agents/coordinator.md` | `primary` | (unbounded) | Clarifies requirements, plans, delegates, runs checks, integrates results, reports to the user | `builder`, `explorer`, `verifier` only | Yes (`question` tool) | Yes |
+| `coordinator` | `agents/coordinator.md` | `primary` | (unbounded) | Clarifies requirements, plans, delegates, runs checks, integrates results, reports to the user | `builder`, `explorer`, `verifier`, `comment-sweeper` only | Yes (`question` tool) | Yes |
 | `builder` | `agents/builder.md` | `subagent` | 60 | Implements one scoped change in explicitly listed files | No | No | Yes, except protected paths |
 | `explorer` | `agents/explorer.md` | `subagent` | 25 | Maps unfamiliar code, traces callers and dependencies, inventories invariants | No | No | No |
 | `verifier` | `agents/verifier.md` | `subagent` | 25 | Adversarially reviews a diff against stated acceptance criteria in fresh context | No | No | No |
+| `comment-sweeper` | `agents/comment-sweeper.md` | `subagent` | 25 | Classifies every comment/suppression in a pinned scope against the `comment-sweep` keep-list; reports only | No | No | No |
 
-Subagents receive self-contained `TASK` envelopes and reply with single `RES`/`VER` envelopes (see Protocol). The `verifier` receives criteria, scope, and check results only, never the builder's reasoning. Each subagent also carries a `steps` ceiling in its frontmatter (builder 60, explorer/verifier 25). the hard turn limit behind the protocol's `bud.turns`.
+Subagents receive self-contained `TASK` envelopes and reply with single `RES`/`VER` envelopes (see Protocol). The `verifier` receives criteria, scope, and check results only, never the builder's reasoning. The `comment-sweeper` likewise returns findings only (TSV inventory in `RES.data`); the coordinator audits them and `builder` lands accepted fixes, so the finder never marks its own homework. Each subagent also carries a `steps` ceiling in its frontmatter (builder 60, explorer/verifier/comment-sweeper 25). the hard turn limit behind the protocol's `bud.turns`.
 
 ## Skills
 
@@ -171,6 +178,7 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 |---|---|---|
 | `codebase-map` | `skills/exploration/codebase-map/SKILL.md` | Mapping unfamiliar code, tracing callers, or summarizing architecture and invariants before planning |
 | `contract-first` | `skills/planning/contract-first/SKILL.md` | Decomposing multi-file or multi-module work, defining shared interfaces, or deciding inline execution or spawning a subagent |
+| `comment-sweep` | `skills/quality/comment-sweep/SKILL.md` | Auditing/deleting comments, TODOs, and suppressions; judging keep-list exceptions or encoding a comment-stated constraint |
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
 | `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
@@ -183,6 +191,7 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `/simplify [scope]` | `commands/simplify.md` | (`description:` only) | Inline pass over the current diff applying safe simplifications (net less code, behavior preserved): removes overdefensive validation, one-use helpers, over-generalized functions, and redundant tests; runs checks and reports the net change, or reports that there is nothing worth simplifying. |
 | `/stacked-commits [instructions]` | `commands/stacked-commits.md` | (`description:` only) | Sequences the uncommitted change set into stacked, individually reviewable commits (neither trivial nor mega), each left building and passing its relevant checks. Reports clean trees instead of rewriting history. Does not push. |
 | `/api-docs [scope]` | `commands/api-docs.md` | `subagent: false` | Inline documentation pass over the diff in public-documentation quality (plain, readable, no em dashes or jargon), plus idiomatic naming for new or changed identifiers in whatever language the diff touches. Runs formatting and checks for touched modules. |
+| `/no-comments [scope]` | `commands/no-comments.md` | (inline; coordinator spawns `comment-sweeper`) | Comment sweep over a pinned scope or the base-branch diff: `comment-sweeper` classifies every comment/suppression, the coordinator audits (incl. a grep cross-check for missed suppressions, one rerun max), and `builder` lands accepted deletions and `MUST_KILL` reshapes. Comment-stated constraints are offered as encodings (type/test/lint/CI) for user approval before encoding and deletion. |
 
 ## Configuration
 
@@ -204,7 +213,7 @@ Coordinator↔subagent traffic is machine-first (`protocol/envelopes.md`):
 - **Envelopes**. `TASK` (dispatch: objective, refs, `rw`/`ro` scope, skills, acceptance commands, verify mode, budget), `RES` (result: status, changed files, check receipt, capped notes, optional TSV `data`, blocker), and `VER` (verdict plus a typed defect list). Full field definitions: `protocol/envelopes.schema.json`.
 - **Pointer-first payloads**. `path#L40-L95`, `sym:Symbol.method`, `git:<base>..<head>`, `spec:<id>@v<n>`, `ctr:<mod>@v<n>`, `artifact:<id>`, `log:<id>` instead of inline code or logs. Oversized output goes to `.artifacts/` files and is referenced.
 - **Validation gate**. The `coordinator-guard` plugin validates each dispatch before the subagent runs and each reply on completion (captured verbatim to `.artifacts/<id>.json`). The coordinator independently re-runs `python3 .opencode/scripts/validate-envelope.py` at Tier 0 as defense in depth. An invalid envelope is reprompted once, and a second failure is treated as `FAIL`. A claimed `PASS` is never accepted with failing checks, including a partial `"passed/total"` test string. The validator enforces strict per-type key allowlists, `d == 1`, and `bud.turns` below the target's `steps` ceiling.
-- **Budgets**. `bud: {tok, turns, s}` is advisory except for turns, which must stay below the per-agent `steps` ceilings (builder 60, explorer/verifier 25). A subagent that hits its ceiling incomplete replies `st: "BUDGET"`.
+- **Budgets**. `bud: {tok, turns, s}` is advisory except for turns, which must stay below the per-agent `steps` ceilings (builder 60, explorer/verifier/comment-sweeper 25). A subagent that hits its ceiling incomplete replies `st: "BUDGET"`.
 
 Enforcement is deliberately tiered: hard boundaries (who may edit/run/spawn/ask) are OpenCode permission rules; envelope shape is gated by the validator script (enforced pre-dispatch by the plugin when installed, otherwise by the coordinator); per-task `rw`/`ro` diff scope is checked deterministically at Tier 0 by `scripts/check-diff.py`; the tok/time budgets remain prompt-level obligations.
 
@@ -245,11 +254,11 @@ Every task terminates in one of `PASS`, `FAIL`, `ESCALATE`, or `BUDGET`. Identic
 Boundaries are enforced by OpenCode permission rules in each agent's frontmatter, appended after the global rules in `opencode.jsonc`:
 
 - `explorer`: edits and shell denied entirely
-- `verifier`: edits denied; shell denied except read-only `git diff`, `git status`, `git log`, and `git show`
+- `verifier`/`comment-sweeper`: edits denied; shell denied except read-only `git diff`, `git status`, `git log`, and `git show`
 - every subagent: all actions denied (`*`) first, then core actions allowed (`read`, `external_directory`, `glob`, `grep`, `skill`, `webfetch`, `websearch`, plus `edit`/`shell` for `builder` and shell for `verifier`. later, narrower denies still win), so MCP/plugin tools and Code Mode (`execute`) never reach a subagent's tool payload
 - `builder`: subagents and user questions denied; edits to `.opencode/**`, `specs/**`, and the `.agent/` ledger files denied; `git push`, `git commit`, `git merge`, `git reset --hard`, `git checkout`, `git restore`, and `git worktree` denied
-- `explorer`/`verifier`: edits and (except verifier's read-only git commands) shell denied as well
-- `coordinator`: subagents denied except `builder`, `explorer`, and `verifier`; shell asks before running anything other than the routine git inspection commands above (approved command prefixes are saved per project)
+- `explorer`/`verifier`/`comment-sweeper`: edits and (except the read-only git commands for `verifier`/`comment-sweeper`) shell denied as well
+- `coordinator`: subagents denied except `builder`, `explorer`, `verifier`, and `comment-sweeper`; shell asks before running anything other than the routine git inspection commands above (approved command prefixes are saved per project)
 
 Add project-specific locked paths (for example, acceptance-test directories) to the `builder` edit-deny rules and to the coordinator's protected-path diff check in `agents/coordinator.md`.
 

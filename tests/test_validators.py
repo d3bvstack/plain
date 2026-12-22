@@ -257,7 +257,7 @@ class AgentPermissionTests(unittest.TestCase):
     # directly; subagents must deny-all first so no MCP/plugin tool schema
     # (recursive ones break some providers) reaches the model payload.
     def test_subagents_deny_all_first_and_deny_execute(self):
-        for agent in ("builder", "explorer", "verifier"):
+        for agent in ("builder", "explorer", "verifier", "comment-sweeper"):
             rules = agent_rules(agent)
             self.assertEqual(rules[0], {"action": "*", "resource": "*", "effect": "deny"}, agent)
             self.assertEqual(effect(rules, "execute", "*"), "deny", agent)
@@ -280,11 +280,27 @@ class AgentPermissionTests(unittest.TestCase):
         ex = agent_rules("explorer")
         self.assertEqual(effect(ex, "edit", "src/a.ts"), "deny")
         self.assertEqual(effect(ex, "shell", "git status"), "deny")
-        vf = agent_rules("verifier")
-        self.assertEqual(effect(vf, "edit", "src/a.ts"), "deny")
-        self.assertEqual(effect(vf, "shell", "true"), "deny")
-        for cmd in ("git diff HEAD", "git status --short", "git log -1", "git show HEAD"):
-            self.assertEqual(effect(vf, "shell", cmd), "allow", cmd)
+        for agent in ("verifier", "comment-sweeper"):
+            rules = agent_rules(agent)
+            self.assertEqual(effect(rules, "edit", "src/a.ts"), "deny", agent)
+            self.assertEqual(effect(rules, "shell", "true"), "deny", agent)
+            for cmd in ("git diff HEAD", "git status --short", "git log -1", "git show HEAD"):
+                self.assertEqual(effect(rules, "shell", cmd), "allow", (agent, cmd))
+
+    def test_comment_sweeper_shape_and_coordinator_allowlist(self):
+        # steps must equal the validator's read_only ceiling (25), or
+        # validate-envelope.py would reject legal bud.turns values.
+        text = open(os.path.join(ROOT, "agents", "comment-sweeper.md")).read()
+        fm = text.split("---", 2)[1]
+        self.assertIn("mode: subagent", fm)
+        m = re.search(r"^steps: (\d+)$", fm, re.M)
+        self.assertIsNotNone(m)
+        self.assertEqual(int(m.group(1)), 25)
+        # The coordinator may spawn it, and the guard plugin knows its mode.
+        coord = open(os.path.join(ROOT, "agents", "coordinator.md")).read()
+        self.assertIn("resource: comment-sweeper", coord)
+        plugin = open(os.path.join(ROOT, "plugins", "coordinator-guard", "index.ts")).read()
+        self.assertIn('["comment-sweeper", "read_only"]', plugin)
 
 
 if __name__ == "__main__":
