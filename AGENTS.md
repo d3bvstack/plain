@@ -8,6 +8,7 @@ These invariants apply to every agent in this pack (`coordinator`, `builder`, `e
 - `builder` (subagent): implements one scoped change in the main checkout. Never spawns, never asks the user, never commits/merges/pushes.
 - `explorer` (subagent): read-only codebase mapping. Never edits.
 - `verifier` (subagent): read-only adversarial review of a diff against the stated acceptance criteria. Never receives the builder's reasoning.
+- `comment-sweeper` (subagent): read-only classified inventory of comments/suppressions in a scoped area against the `comment-sweep` skill keep-list. Never edits; accepted findings are fixed later by `builder`.
 
 No peer-to-peer messaging between subagents. All coordination flows through the coordinator via JSON envelopes (invariant 9). Subagents run in fresh context.
 

@@ -36,7 +36,7 @@ Unresolvable refs are never guessed at: reply `ESCALATE` with `blk.k: "env_missi
 | `skills` | Skill IDs to load before starting, if available |
 | `done` | Deterministic acceptance commands (e.g. `pnpm typecheck`, `pnpm test tests/auth/refresh`) |
 | `verify` | `none` \| `gate` \| `always`. Whether Tier 2 verification applies. |
-| `bud` | `{tok, turns, s}` advisory budget; `turns` must be < the agent's `steps` ceiling (builder 60, explorer/verifier 25), validator-enforced |
+| `bud` | `{tok, turns, s}` advisory budget; `turns` must be < the agent's `steps` ceiling (builder 60, explorer/verifier/comment-sweeper 25), validator-enforced |
 | `st` | Result status: `PASS` \| `FAIL` \| `ESCALATE` \| `BUDGET` |
 | `diff` / `chg` | `git:<base>..<head>` ref (or `"working-tree"` when uncommitted) / changed files |
 | `chk` | `{build, type, lint, test}`. `1` pass, `0` fail, `null` n/a; `test` is `"passed/total"` or `1`/`0`. |

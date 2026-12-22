@@ -49,6 +49,7 @@
   //   "coordinator": { "model": "anthropic/claude-sonnet-5-5#high" },
   //   "builder":     { "model": "anthropic/claude-sonnet-5-5" },
   //   "explorer":    { "model": "anthropic/claude-haiku-4-5" },
-  //   "verifier":    { "model": "openai/gpt-5" }
+  //   "verifier":    { "model": "openai/gpt-5" },
+  //   "comment-sweeper": { "model": "anthropic/claude-haiku-4-5" }
   // }
 }

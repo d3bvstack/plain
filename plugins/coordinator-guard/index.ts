@@ -1,5 +1,5 @@
 // coordinator-guard: deterministic dispatch/completion gate for the pack's
-// subagents (builder/explorer/verifier). Envelope *shape* checks delegate to
+// subagents (builder/explorer/verifier/comment-sweeper). Envelope *shape* checks delegate to
 // scripts/validate-envelope.py (single source of truth, also runnable by
 // hand); this plugin adds what only a plugin can do: validate a dispatch
 // BEFORE the subagent tool runs, bind the background child session to its
@@ -21,6 +21,7 @@ const PACK_AGENTS = new Map([
   ["builder", "write_isolated"],
   ["explorer", "read_only"],
   ["verifier", "read_only"],
+  ["comment-sweeper", "read_only"],
 ])
 
 type Task = {
@@ -129,8 +130,8 @@ export default Plugin.define({
         if (task.t !== "TASK" || task.mode !== PACK_AGENTS.get(target)) {
           throw new Error(`DENIED: TASK mode must be '${PACK_AGENTS.get(target)}' for agent '${target}'`)
         }
-        if (target === "verifier" && (task.rw ?? []).length !== 0) {
-          throw new Error("DENIED: verifier TASK requires rw: []")
+        if ((target === "verifier" || target === "comment-sweeper") && (task.rw ?? []).length !== 0) {
+          throw new Error(`DENIED: ${target} TASK requires rw: []`)
         }
         const verdict = validate(String(input.prompt ?? ""))
         if (verdict && !verdict.ok) {
