@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for scripts/validate-envelope.py, validate-tree.py, check-diff.py.
+"""Tests for scripts/validate-envelope.py, validate-tree.py, check-diff.py, design-tree.py.
 Run from the pack root: python3 -m unittest discover -s tests -v
 """
 import fnmatch
@@ -117,7 +117,7 @@ class TreeTests(unittest.TestCase):
     def test_template_tree_valid(self):
         r = subprocess.run([sys.executable,
                             os.path.join(SCRIPTS, "validate-tree.py"),
-                            os.path.join(ROOT, "ledger", "tree.json")],
+                            os.path.join(ROOT, "ledger", "templates", "tree.json")],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
 
@@ -148,6 +148,105 @@ class TreeTests(unittest.TestCase):
         r = self.check(t)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("cycle", r.stdout)
+
+
+class DesignTreeTests(unittest.TestCase):
+    def dt(self, path, *args, expect=0):
+        r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "design-tree.py"),
+                            "--file", path, *args],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, expect, r.stdout + r.stderr)
+        return r
+
+    def seeded(self):
+        path = os.path.join(tempfile.mkdtemp(), "design-tree.json")
+        self.dt(path, "init", "--id", "auth-refresh", "--topic", "Token refresh design")
+        return path
+
+    def test_template_tree_valid(self):
+        r = subprocess.run([sys.executable,
+                            os.path.join(SCRIPTS, "design-tree.py"),
+                            "--file", os.path.join(ROOT, "ledger", "templates", "design-tree.json"),
+                            "validate"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_round_flow_frontier_and_confirm(self):
+        path = self.seeded()
+        r = self.dt(path, "add", "--title", "Reuse window", "--question", "How long?",
+                    "--recommendation", "30s")
+        root = re.search(r"dec-\d+-\S+", r.stdout).group(0)
+        r = self.dt(path, "add", "--title", "On reuse", "--question", "Then what?",
+                    "--parent", root)
+        child = re.search(r"dec-\d+-\S+", r.stdout).group(0)
+        # The child sits behind its open parent. It is not on the frontier.
+        # The script refuses settle.
+        front = json.loads(self.dt(path, "frontier").stdout)
+        self.assertEqual([f["id"] for f in front], [root])
+        self.dt(path, "settle", child, "--answer", "Revoke family", expect=1)
+        # The script refuses confirm while nodes are open.
+        self.dt(path, "confirm", expect=1)
+        self.dt(path, "settle", root, "--answer", "30s", "--rationale", "Matches prior art")
+        front = json.loads(self.dt(path, "frontier").stdout)
+        self.assertEqual([f["id"] for f in front], [child])
+        self.dt(path, "settle", child, "--answer", "Revoke family")
+        self.dt(path, "confirm")
+        r = self.dt(path, "validate")
+        self.assertIn("OK auth-refresh 2 nodes (2 settled, 0 open, 0 deferred)", r.stdout)
+        # Any later mutation clears confirmation.
+        self.dt(path, "reopen", root)
+        tree = json.load(open(path))
+        self.assertFalse(tree["confirmed"])
+        self.assertEqual(tree["nodes"][child]["status"], "open")  # cascade
+
+    def test_defer_blocks_dependents_until_reopened(self):
+        path = self.seeded()
+        r = self.dt(path, "add", "--title", "Storage", "--question", "Where?")
+        root = re.search(r"dec-\d+-\S+", r.stdout).group(0)
+        r = self.dt(path, "add", "--title", "Migration", "--question", "How?",
+                    "--needs", root)
+        dep = re.search(r"dec-\d+-\S+", r.stdout).group(0)
+        self.dt(path, "defer", root, "--rationale", "Blocked on vendor decision")
+        front = json.loads(self.dt(path, "frontier").stdout)
+        self.assertEqual(front, [])  # A deferred parent is not settled.
+        # Confirm allows no open nodes. Park the blocked dependent too.
+        # Its rationale can cite the parked prerequisite.
+        self.dt(path, "confirm", expect=1)
+        self.dt(path, "defer", dep, "--rationale", "Blocked by parked storage decision")
+        self.dt(path, "confirm")  # No node is open. The script allows confirm.
+        self.dt(path, "reopen", root)
+        front = json.loads(self.dt(path, "frontier").stdout)
+        self.assertEqual([f["id"] for f in front], [root])
+        self.assertNotIn(dep, [f["id"] for f in front])
+
+    def test_hand_edited_violations_rejected(self):
+        path = self.seeded()
+        r = self.dt(path, "add", "--title", "A", "--question", "qa")
+        a = re.search(r"dec-\d+-\S+", r.stdout).group(0)
+        r = self.dt(path, "add", "--title", "B", "--question", "qb", "--parent", a)
+        b = re.search(r"dec-\d+-\S+", r.stdout).group(0)
+        tree = json.load(open(path))
+        # Settle the child under an open parent. Also test a settled node
+        # with no rationale.
+        tree["nodes"][b].update(status="settled", answer="x", rationale="y")
+        json.dump(tree, open(path, "w"))
+        r = self.dt(path, "validate", expect=1)
+        self.assertIn("parent", r.stdout + r.stderr)
+        # Create a needs cycle.
+        tree = json.load(open(path))
+        tree["nodes"][b].update(status="open", answer=None, rationale=None)
+        tree["nodes"][a]["needs"] = [b]
+        tree["nodes"][b]["needs"] = [a]
+        json.dump(tree, open(path, "w"))
+        r = self.dt(path, "validate", expect=1)
+        self.assertIn("cycle", r.stdout + r.stderr)
+        # Confirm the tree with an open node.
+        tree = json.load(open(path))
+        tree["nodes"][a]["needs"] = []
+        tree["nodes"][b]["needs"] = []
+        tree["confirmed"] = True
+        json.dump(tree, open(path, "w"))
+        r = self.dt(path, "validate", expect=1)
+        self.assertIn("confirmed", r.stdout + r.stderr)
 
 
 class CheckDiffTests(unittest.TestCase):
@@ -270,7 +369,8 @@ class AgentPermissionTests(unittest.TestCase):
         rules = agent_rules("builder")
         self.assertEqual(effect(rules, "edit", "src/a.ts"), "allow")
         for p in (".opencode/agents/builder.md", "specs/api.md", ".agent/spec.md",
-                  ".agent/contracts/x.md", ".agent/decisions.log", ".agent/tree.json"):
+                  ".agent/contracts/x.md", ".agent/decisions.log", ".agent/tree.json",
+                  ".agent/design-tree.json", ".agent/glossary.md"):
             self.assertEqual(effect(rules, "edit", p), "deny", p)
         self.assertEqual(effect(rules, "shell", "true"), "allow")
         self.assertEqual(effect(rules, "shell", "git push origin main"), "deny")

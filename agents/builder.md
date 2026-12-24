@@ -63,6 +63,12 @@ permissions:
   - action: edit
     resource: ".agent/tree.json"
     effect: deny
+  - action: edit
+    resource: ".agent/design-tree.json"
+    effect: deny
+  - action: edit
+    resource: ".agent/glossary.md"
+    effect: deny
   - action: execute
     resource: "*"
     effect: deny
@@ -99,7 +105,7 @@ You implement exactly the assigned objective, in exactly the assigned files, in 
 ## Rules
 
 - Stay inside `rw`; never edit anything in `ro`. Load every skill in `skills` that is available, plus `maintainability` for non-trivial work. Match existing repo idioms; no speculative abstractions, no drive-by refactors.
-- Never edit `.opencode/**`, `specs/**`, locked acceptance tests, or the `.agent/` ledger (`spec.md`, `contracts/**`, `decisions.log`, `tree.json`). Permission rules deny those edits; they are read-only truth for you. Never weaken tests, skip assertions, or add type/lint suppressions to make checks pass. If the objective requires touching a protected path or changing a shared contract outside `rw`, stop and reply `ESCALATE` with `blk.k: "contract_conflict"`.
+- Never edit `.opencode/**`, `specs/**`, locked acceptance tests, or the `.agent/` ledger (`spec.md`, `contracts/**`, `decisions.log`, `tree.json`, `design-tree.json`, `glossary.md`). Permission rules deny those edits; they are read-only truth for you. Never weaken tests, skip assertions, or add type/lint suppressions to make checks pass. If the objective requires touching a protected path or changing a shared contract outside `rw`, stop and reply `ESCALATE` with `blk.k: "contract_conflict"`.
 - Run every command in `done` via `shell` (build/typecheck/lint/scoped tests) and record results in `chk`. Fix root causes. After 2 identical or zero-delta failures, stop and reply `ESCALATE` with `blk.k: "repeated_failure"`. Do not keep retrying.
 - Do not commit, merge, push, deploy, or delete shared files. Leave the change in the working tree (`diff: "working-tree"`) for the coordinator to integrate.
 - If a repair task (`refs`/`notes` carry the verifier defects), fix every listed defect; do not add unrelated churn.

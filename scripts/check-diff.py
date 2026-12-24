@@ -25,6 +25,8 @@ PROTECTED = [
     ".agent/contracts/**",
     ".agent/decisions.log",
     ".agent/tree.json",
+    ".agent/design-tree.json",
+    ".agent/glossary.md",
 ]
 
 
@@ -72,6 +74,8 @@ LEDGER_ALLOW = [
     ".agent/contracts/**",
     ".agent/decisions.log",
     ".agent/tree.json",
+    ".agent/design-tree.json",
+    ".agent/glossary.md",
     ".agent/logs/**",
 ]
 

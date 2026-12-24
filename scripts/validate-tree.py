@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate .agent/tree.json (Spine task DAG) against ledger/tree.schema.json.
+"""Validate .agent/tree.json (Spine task DAG) against ledger/schemas/tree.schema.json.
 
 Usage: validate-tree.py [path]   (defaults to .agent/tree.json)
 Checks structure, status/receipt/verdict enums, dependency existence,

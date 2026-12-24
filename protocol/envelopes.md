@@ -18,6 +18,7 @@ Enforcement levels in OpenCode: envelope *shape* is gated by `scripts/validate-e
 | `git:` | `git:a1b2c3..d4e5f6` | Commit range to diff |
 | `spec:` | `spec:auth@v3` | Versioned spec section in the project's spec/docs files; search for the heading |
 | `ctr:` | `ctr:auth-api@v2` | Versioned contract/interface in the project's contract location |
+| `design:` | `design:auth-refresh/dec-003` | Node `dec-003` in `.agent/design-tree.json` for tree `auth-refresh`. Resolve it with `scripts/design-tree.py show`. |
 | `artifact:` | `artifact:exp-01` | File `.artifacts/exp-01.*` in the project root (create `.artifacts/` when writing one) |
 | `log:` | `log:sub-02.a` | File `.agent/logs/sub-02.a.log` with full tool/test output (written by the producing agent; the envelope carries a tail/error digest) |
 
