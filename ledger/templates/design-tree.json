@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "id": "main",
+  "topic": "<topic under grilling>",
+  "seq": 0,
+  "confirmed": false,
+  "created_at": "2000-01-01T00:00:00Z",
+  "updated_at": "2000-01-01T00:00:00Z",
+  "nodes": {}
+}

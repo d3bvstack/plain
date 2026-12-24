@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lean-multi-agent.local/schemas/design-tree.schema.json",
+  "title": "Grilling design tree (.agent/design-tree.json)",
+  "description": "Persistent decision tree for a grilling session. Nodes are decisions or facts. Each node branches from a parent decision. Cross-branch prerequisites sit in `needs`. Write this file only through scripts/design-tree.py. The script writes atomically and validates the whole tree on every write. Run scripts/design-tree.py validate to recheck cross-node invariants. Those invariants cover settled ordering, acyclic parent and needs graphs, and confirmed status with no open nodes. This schema cannot express those invariants. tree.json is the task DAG and differs from this tree.",
+  "type": "object",
+  "required": ["schema_version", "id", "topic", "seq", "confirmed", "created_at", "updated_at", "nodes"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "id": { "type": "string", "minLength": 1, "description": "Topic slug. Reference the tree as design:<id>. Reference a node as design:<id>/<node>." },
+    "topic": { "type": "string", "minLength": 1 },
+    "seq": { "type": "integer", "minimum": 0, "description": "Last issued node number. Node ids use dec-<NNN>-<slug> format." },
+    "confirmed": { "type": "boolean", "description": "True only after `design-tree.py confirm` succeeds. The frontier must be empty and no node may be open. Any later mutation clears confirmed." },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/node" }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": ["id", "title", "question", "recommendation", "kind", "parent", "status", "answer", "rationale", "needs", "refs", "updated_at"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1, "description": "Short round heading. Word the title so the user can accept the recommendation by saying \"yes\"." },
+        "question": { "type": "string", "minLength": 1 },
+        "recommendation": { "type": ["string", "null"], "description": "Recommended answer for the user. Fact nodes use null." },
+        "kind": { "enum": ["decision", "fact"], "description": "Decision nodes belong to the user. Fact nodes come from agent lookup. Never ask the user for a fact." },
+        "parent": { "type": ["string", "null"], "description": "Parent decision. Root nodes use null." },
+        "status": { "enum": ["open", "settled", "deferred"] },
+        "answer": { "type": ["string", "null"], "description": "Settled answer. Required only when status is settled. Open and deferred nodes use null." },
+        "rationale": { "type": ["string", "null"], "description": "Reason for the answer or deferral. Required when status is settled or deferred." },
+        "needs": { "type": "array", "items": { "type": "string" }, "description": "Cross-branch prerequisites. Every needs node must be settled before this node reaches the frontier." },
+        "refs": { "type": "array", "items": { "type": "string" }, "description": "Pointer refs that ground the question or fact. Examples include path#L, sym:, spec:, and ctr:." },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
