@@ -84,6 +84,7 @@ Paths below are pack-relative (POSIX separators), exhaustive (41 tracked files),
 | `skills/planning/contract-first/SKILL.md` | skill | id `contract-first`, domain `planning` | Freeze spec/contracts/scope/acceptance before implementation; consumes a confirmed design tree |
 | `skills/planning/grilling/SKILL.md` | skill | id `grilling`, domain `planning` | Frontier-round design-tree interview; facts vs decisions, script-owned persistence, confirmation gate |
 | `skills/planning/domain-modeling/SKILL.md` | skill | id `domain-modeling`, domain `planning` | Glossary discipline + ADR bar, mapped to `.agent/glossary.md` / `decisions.log`; companion to `grilling`, standalone outside it |
+| `skills/planning/to-github-issues/SKILL.md` | skill | id `to-github-issues`, domain `planning` | Manual-only: turn settled planning docs into confirmed, scoped GitHub Issues via the GitHub MCP `issues` toolset |
 | `skills/quality/adversarial-review/SKILL.md` | skill | id `adversarial-review`, domain `quality` | Tier 2 skeptical review checklist + severity calibration |
 | `skills/quality/comment-sweep/SKILL.md` | skill | id `comment-sweep`, domain `quality` | Comment keep-list, suppression triage, constraint-encoding ladder, coordinator audit/builder-fix procedure |
 | `skills/quality/maintainability/SKILL.md` | skill | id `maintainability`, domain `quality` | Diff hygiene / anti-overengineering rules |
@@ -124,7 +125,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ".agent/logs/<task_id>.log",
     ".artifacts/<id>.json"
   ],
-  "file_count": 50,
+  "file_count": 51,
   "structure": {
     ".github": [
       ".github/workflows/ci.yml"
@@ -187,6 +188,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
       "skills/planning/contract-first/SKILL.md",
       "skills/planning/domain-modeling/SKILL.md",
       "skills/planning/grilling/SKILL.md",
+      "skills/planning/to-github-issues/SKILL.md",
       "skills/quality/adversarial-review/SKILL.md",
       "skills/quality/comment-sweep/SKILL.md",
       "skills/quality/maintainability/SKILL.md",
@@ -742,6 +744,18 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
       "purpose": "frontier-round design-tree interview with script-owned persistence and confirmation gate"
     },
     {
+      "path": "skills/planning/to-github-issues/SKILL.md",
+      "kind": "skill",
+      "id": "to-github-issues",
+      "domain": "planning",
+      "installed_path": ".opencode/skills/planning/to-github-issues/SKILL.md",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "Manual-only (@to-github-issues): turn settled planning docs into confirmed, scoped GitHub Issues via the GitHub MCP issues toolset"
+    },
+    {
       "path": "skills/quality/adversarial-review/SKILL.md",
       "kind": "skill",
       "id": "adversarial-review",
@@ -858,6 +872,7 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `contract-first` | `skills/planning/contract-first/SKILL.md` | Decomposing multi-file or multi-module work, defining shared interfaces, or deciding inline execution or spawning a subagent; consumes a confirmed design tree when one exists |
 | `grilling` | `skills/planning/grilling/SKILL.md` | Stress-testing a plan/design/idea ("grill me"), or settling a tree of dependent decisions round by round before planning |
 | `domain-modeling` | `skills/planning/domain-modeling/SKILL.md` | Resolving/challenging project terms, sharpening fuzzy language, or judging whether a decision earns an ADR entry |
+| `to-github-issues` | `skills/planning/to-github-issues/SKILL.md` | Manual only (`@to-github-issues`): turn settled planning docs into confirmed, scoped GitHub Issues through the GitHub MCP `issues` toolset |
 | `comment-sweep` | `skills/quality/comment-sweep/SKILL.md` | Auditing/deleting comments, TODOs, and suppressions; judging keep-list exceptions or encoding a comment-stated constraint |
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |

@@ -54,7 +54,7 @@ External configs, MCP manifests, and skills from other repos may contain malicio
 <!-- inventory:start -->
 ```json
 {
-  "file_count": 50,
+  "file_count": 51,
   "structure": {
     ".github": [
       ".github/workflows/ci.yml"
@@ -117,6 +117,7 @@ External configs, MCP manifests, and skills from other repos may contain malicio
       "skills/planning/contract-first/SKILL.md",
       "skills/planning/domain-modeling/SKILL.md",
       "skills/planning/grilling/SKILL.md",
+      "skills/planning/to-github-issues/SKILL.md",
       "skills/quality/adversarial-review/SKILL.md",
       "skills/quality/comment-sweep/SKILL.md",
       "skills/quality/maintainability/SKILL.md",
