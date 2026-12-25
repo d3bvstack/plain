@@ -29,7 +29,7 @@ No peer-to-peer messaging between subagents. All coordination flows through the 
 
 - Requirements are ambiguous or conflict, and the interpretations materially change behavior
 - Credentials/secrets are missing, or the task needs a destructive or irreversible operation (history rewrite, data deletion, schema migration, public API break)
-- Auth/security posture is unspecified, or the task requires deploy/publish/push to a protected branch
+- Auth/security posture is unspecified, or the task requires deploy/publish/push to a protected branch, or creating/publishing external artifacts (issues, PRs, releases) in a remote system
 
 Present the blocker, 2 to 3 concrete options with trade-offs, and a safe default. Then stop. Do not guess past blocking ambiguity.
 
