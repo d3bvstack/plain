@@ -403,5 +403,53 @@ class AgentPermissionTests(unittest.TestCase):
         self.assertIn('["comment-sweeper", "read_only"]', plugin)
 
 
+class OpenIssueSkillTests(unittest.TestCase):
+    # The skill is prose, so shape tests pin the layout contract (leaf dir
+    # equals frontmatter name, unique across domains) and the workflow steps
+    # the issue requires. Inventory sync guards the README manifest drift
+    # fixed alongside the skill.
+    def skill_text(self):
+        path = os.path.join(ROOT, "skills", "github", "open-issue", "SKILL.md")
+        self.assertTrue(os.path.isfile(path), path)
+        return open(path).read()
+
+    def test_skill_shape_and_leaf_uniqueness(self):
+        text = self.skill_text()
+        fm = text.split("---", 2)[1]
+        self.assertIn("name: open-issue", fm)
+        m = re.search(r"^description: (.+)$", fm, re.M)
+        self.assertIsNotNone(m)
+        self.assertTrue(m.group(1).startswith("Use when"), m.group(1))
+        leaves = []
+        skills_root = os.path.join(ROOT, "skills")
+        for domain, _dirs, files in os.walk(skills_root):
+            if "SKILL.md" in files:
+                leaves.append(os.path.basename(domain))
+        self.assertEqual(len(leaves), len(set(leaves)), leaves)
+        self.assertIn("open-issue", leaves)
+
+    def test_skill_covers_template_duplicate_create_report_flow(self):
+        text = self.skill_text()
+        for needle in (".github/ISSUE_TEMPLATE/", "title` prefix", "labels",
+                       "required", "bug report", "feature request", "task form",
+                       "Search existing issues", "duplicate",
+                       "Create the issue through the GitHub MCP",
+                       "Read the created issue back", "issue number", "URL",
+                       "coordinator"):
+            self.assertIn(needle, text, needle)
+        # Subagents deny MCP tools, so creation must stay with the coordinator.
+        self.assertIn("never delegate issue creation to a subagent", text)
+
+    def test_readme_inventory_in_sync_with_tracked_files(self):
+        md = open(os.path.join(ROOT, "README.md")).read()
+        fence = chr(96) * 3
+        block = re.search(r"inventory:start.*?" + fence + r"json(.*?)"
+                          + fence, md, re.S).group(1)
+        listed = sorted(f["path"] for f in json.loads(block)["files"])
+        tracked = sorted(subprocess.check_output(
+            ["git", "ls-files"], cwd=ROOT, text=True).split())
+        self.assertEqual(listed, tracked)
+
+
 if __name__ == "__main__":
     unittest.main()
