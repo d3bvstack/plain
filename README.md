@@ -2,7 +2,7 @@
 
 **Version 1.5.0**
 
-A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, eight on-demand skills, and six commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
+A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, nine on-demand skills, and six commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
 
 ## Install
 
@@ -34,7 +34,7 @@ After either install method, start OpenCode in that project. `coordinator` is th
 
 ## Layout: file and codebase inventory
 
-Paths below are pack-relative (POSIX separators), exhaustive (41 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+Paths below are pack-relative (POSIX separators), exhaustive (42 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
 
 ### Discovery rules (how OpenCode finds things after install)
 
@@ -76,6 +76,7 @@ Paths below are pack-relative (POSIX separators), exhaustive (41 tracked files),
 | `skills/quality/comment-sweep/SKILL.md` | skill | id `comment-sweep`, domain `quality` | Comment keep-list, suppression triage, constraint-encoding ladder, coordinator audit/builder-fix procedure |
 | `skills/quality/maintainability/SKILL.md` | skill | id `maintainability`, domain `quality` | Diff hygiene / anti-overengineering rules |
 | `skills/writing/unslop/SKILL.md` | skill | id `unslop`, domain `writing` | Cut AI tells from writing; stable rule IDs |
+| `skills/github/create-pr/SKILL.md` | skill | id `create-pr`, domain `github` | Branch, push committed work, and open a PR via the GitHub MCP with a body filled from the repo PR template |
 | `protocol/envelopes.md` | protocol | envelope types `TASK`/`RES`/`VER` | Key legend, pointer refs (`path#L`, `sym:`, `git:`, `spec:`, `ctr:`, `artifact:`, `log:`), caps, budgets |
 | `protocol/envelopes.schema.json` | schema | JSON Schema draft 2020-12, `$id` `…/schemas/envelopes.schema.json` | Reference schema for the 3 envelopes; `scripts/validate-envelope.py` is the enforced gate |
 | `ledger/README.md` | doc | pack-only index (not installed) | Map of ledger templates/schemas to installed `.agent/` paths, writers, validators; scaffold rule |
@@ -136,6 +137,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "skills/quality/comment-sweep/SKILL.md", "kind": "skill", "id": "comment-sweep", "domain": "quality", "installed_path": ".opencode/skills/quality/comment-sweep/SKILL.md", "required": false, "consumers": ["skill:comment-sweep", "comment-sweeper", "coordinator", "builder"], "purpose": "comment keep-list, suppression triage, encoding ladder, audit/fix procedure"},
     {"path": "skills/quality/maintainability/SKILL.md", "kind": "skill", "id": "maintainability", "domain": "quality", "installed_path": ".opencode/skills/quality/maintainability/SKILL.md", "required": false, "consumers": ["skill:maintainability", "builder", "verifier"], "purpose": "diff hygiene and anti-overengineering rules"},
     {"path": "skills/writing/unslop/SKILL.md", "kind": "skill", "id": "unslop", "domain": "writing", "installed_path": ".opencode/skills/writing/unslop/SKILL.md", "required": false, "consumers": ["skill:unslop"], "purpose": "cut AI tells from writing; stable rule IDs"},
+    {"path": "skills/github/create-pr/SKILL.md", "kind": "skill", "id": "create-pr", "domain": "github", "installed_path": ".opencode/skills/github/create-pr/SKILL.md", "required": false, "consumers": ["skill:create-pr", "coordinator"], "purpose": "branch, push committed work, and open a PR via the GitHub MCP using the repo PR template"},
     {"path": "protocol/envelopes.md", "kind": "protocol", "id": null, "installed_path": ".opencode/protocol/envelopes.md", "required": true, "consumers": ["opencode:instructions[]", "all agents", "scripts/validate-envelope.py"], "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"},
     {"path": "protocol/envelopes.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/protocol/envelopes.schema.json", "required": false, "consumers": ["humans", "machines"], "purpose": "reference JSON Schema (draft 2020-12) for TASK/RES/VER; validator script is enforced gate"},
     {"path": "ledger/README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["coordinator", "humans"], "purpose": "ledger index: templates/schemas to installed .agent/ mapping, writers, validators, scaffold rule"},
@@ -159,7 +161,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
 ```
 <!-- inventory:end -->
 
-Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 41 files`:
+Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 42 files`:
 
 ```sh
 python3 - <<'PY'
@@ -201,6 +203,7 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
 | `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
+| `create-pr` | `skills/github/create-pr/SKILL.md` | Creating a feature branch, pushing local commits, or opening a pull request |
 
 ## Commands
 
