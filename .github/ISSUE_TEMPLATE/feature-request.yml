@@ -1,0 +1,50 @@
+name: Feature Request
+description: Suggest a new capability or an improvement to existing behavior.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight check
+      options:
+        - label: I have searched existing issues and confirmed this is not a duplicate.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What problem would this solve, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the desired behavior or approach.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe other options and their trade-offs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Select the area most relevant to this request, if known.
+      options:
+        - agents
+        - protocol
+        - scripts
+        - skills
+        - plugin
+        - ledger
+        - commands
+        - docs
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add any relevant links, examples, or references.
