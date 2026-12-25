@@ -1,0 +1,40 @@
+name: Task / Documentation
+description: Track a documentation update, refactor, chore, or other scoped task.
+title: "[Task]: "
+labels: ["documentation"]
+body:
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight check
+      options:
+        - label: I have searched for existing issues and confirmed this is not already tracked.
+          required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: Describe what needs to be done and why.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Describe what is in and out of scope, including affected files or areas.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: List the checkable requirements for completing this task.
+    validations:
+      required: true
+  - type: textarea
+    id: additional-notes
+    attributes:
+      label: Additional notes
+      description: Add references, links, or implementation notes.
+    validations:
+      required: false
