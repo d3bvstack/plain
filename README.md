@@ -34,7 +34,7 @@ After either install method, start OpenCode in that project. `coordinator` is th
 
 ## Layout: file and codebase inventory
 
-Paths below are pack-relative (POSIX separators), exhaustive (41 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+Paths below are pack-relative (POSIX separators), exhaustive (46 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
 
 ### Discovery rules (how OpenCode finds things after install)
 
@@ -55,6 +55,11 @@ Paths below are pack-relative (POSIX separators), exhaustive (41 tracked files),
 |---|---|---|---|
 | `README.md` | doc |. | This file; not installed/loaded at runtime |
 | `.gitignore` | config |. | Python cache ignores for the pack repo itself; not loaded at runtime |
+| `LICENSE` | license |. | Concise noncommercial license for the pack repo itself; not loaded at runtime |
+| `.github/ISSUE_TEMPLATE/bug-report.yml` | issue-template |. | Bug report form: `[Bug]: ` title prefix, `bug` label, required summary/steps/expected/actual fields; not installed |
+| `.github/ISSUE_TEMPLATE/feature-request.yml` | issue-template |. | Feature request form: `[Feature]: ` title prefix, `enhancement` label, required problem/solution fields; not installed |
+| `.github/ISSUE_TEMPLATE/task.yml` | issue-template |. | Task form: `[Task]: ` title prefix, `documentation` label, required goal/scope/acceptance-criteria fields; not installed |
+| `.github/pull_request_template.md` | pr-template |. | Pull request template (Summary, Linked issues, Type of change, Testing/verification, Checklist); not installed |
 | `opencode.jsonc` | config | `default_agent: coordinator` | Default agent, `instructions[]`, `tool_output` caps, `experimental.subagent_depth: 1`, global shell permissions |
 | `AGENTS.md` | instructions |. | Shared invariants every agent loads: topology, scope, protected paths, gates, escalation, termination |
 | `agents/coordinator.md` | agent | `coordinator` (`mode: primary`, no `steps` cap) | Only user-facing agent: clarify/plan/delegate/check/integrate; may spawn the 4 subagents, may `question` |
@@ -115,6 +120,11 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
   "files": [
     {"path": "README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["humans", "machines-reading-docs"], "purpose": "pack documentation and inventory"},
     {"path": ".gitignore", "kind": "config", "id": null, "installed_path": null, "required": false, "consumers": ["git"], "purpose": "ignore Python caches in pack repo"},
+    {"path": "LICENSE", "kind": "license", "id": null, "installed_path": null, "required": false, "consumers": ["humans", "github"], "purpose": "concise noncommercial license for the pack repo"},
+    {"path": ".github/ISSUE_TEMPLATE/bug-report.yml", "kind": "issue-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "bug report form: [Bug]: title prefix, bug label, required summary/steps/expected/actual fields"},
+    {"path": ".github/ISSUE_TEMPLATE/feature-request.yml", "kind": "issue-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "feature request form: [Feature]: title prefix, enhancement label, required problem/solution fields"},
+    {"path": ".github/ISSUE_TEMPLATE/task.yml", "kind": "issue-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "task form: [Task]: title prefix, documentation label, required goal/scope/acceptance-criteria fields"},
+    {"path": ".github/pull_request_template.md", "kind": "pr-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "pull request template: Summary, Linked issues, Type of change, Testing/verification, Checklist"},
     {"path": "opencode.jsonc", "kind": "config", "id": null, "installed_path": ".opencode/opencode.jsonc", "required": true, "consumers": ["opencode"], "purpose": "default_agent=coordinator; instructions; tool_output caps; subagent_depth=1; global shell permissions"},
     {"path": "AGENTS.md", "kind": "instructions", "id": null, "installed_path": ".opencode/AGENTS.md", "required": true, "consumers": ["opencode:instructions[]", "all agents"], "purpose": "shared invariants loaded every session"},
     {"path": "agents/coordinator.md", "kind": "agent", "id": "coordinator", "mode": "primary", "steps": null, "installed_path": ".opencode/agents/coordinator.md", "required": true, "consumers": ["opencode"], "purpose": "only user-facing agent; spawns builder/explorer/verifier; may question user"},
@@ -159,7 +169,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
 ```
 <!-- inventory:end -->
 
-Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 41 files`:
+Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 46 files`:
 
 ```sh
 python3 - <<'PY'
