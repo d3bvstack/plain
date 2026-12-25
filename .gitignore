@@ -3,3 +3,13 @@ __pycache__/
 .pytest_cache/
 .opencode/
 .artifacts/
+
+# Personal/local tool overrides (keep team rules in repo)
+*.local.md
+opencode.local.json
+opencode.local.jsonc
+
+# Local secrets
+.env
+.env.*
+!.env.example
