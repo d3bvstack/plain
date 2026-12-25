@@ -1,14 +1,19 @@
 name: Bug Report
-description: Report a defect or regression in the project.
-title: "[Bug]: "
-labels: [bug]
+description: Report a defect or regression. One bug per issue.
+labels: [bug, needs-triage]
 body:
-  - type: checkboxes
-    id: preflight
+  - type: markdown
     attributes:
-      label: Preflight check
+      value: |
+        Keep it short and put the repro first. One bug per issue.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
       options:
-        - label: I have searched existing issues and confirmed this is not a duplicate.
+        - label: This issue is about one problem.
+          required: true
+        - label: I searched open and closed issues for a duplicate.
           required: true
   - type: textarea
     id: summary

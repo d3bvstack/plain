@@ -1,14 +1,19 @@
 name: Task / Documentation
-description: Track a documentation update, refactor, chore, or other scoped task.
-title: "[Task]: "
-labels: ["documentation"]
+description: Track a documentation update, refactor, chore, or other scoped task. One task per issue.
+labels: [needs-triage]
 body:
-  - type: checkboxes
-    id: preflight
+  - type: markdown
     attributes:
-      label: Preflight check
+      value: |
+        Keep it short and scoped. One task per issue.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
       options:
-        - label: I have searched for existing issues and confirmed this is not already tracked.
+        - label: This issue is about one problem.
+          required: true
+        - label: I searched open and closed issues for something already tracking this.
           required: true
   - type: textarea
     id: goal
@@ -36,5 +41,3 @@ body:
     attributes:
       label: Additional notes
       description: Add references, links, or implementation notes.
-    validations:
-      required: false

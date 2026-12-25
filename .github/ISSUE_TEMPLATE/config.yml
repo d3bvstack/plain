@@ -1,0 +1,4 @@
+# Blank issues are disabled so every issue goes through a template and
+# enters triage (needs-triage). No contact links: Discussions are not
+# enabled in this repository.
+blank_issues_enabled: false
