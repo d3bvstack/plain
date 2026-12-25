@@ -112,67 +112,678 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ".agent/logs/<task_id>.log",
     ".artifacts/<id>.json"
   ],
+  "file_count": 47,
+  "structure": {
+    "(root)": [
+      ".gitignore",
+      "AGENTS.md",
+      "LICENSE",
+      "README.md",
+      "opencode.jsonc"
+    ],
+    "agents": [
+      "agents/builder.md",
+      "agents/comment-sweeper.md",
+      "agents/coordinator.md",
+      "agents/explorer.md",
+      "agents/verifier.md"
+    ],
+    "commands": [
+      "commands/api-docs.md",
+      "commands/grill.md",
+      "commands/no-comments.md",
+      "commands/simplify.md",
+      "commands/stacked-commits.md",
+      "commands/verify.md"
+    ],
+    "ledger": [
+      "ledger/README.md",
+      "ledger/schemas/design-tree.schema.json",
+      "ledger/schemas/tree.schema.json",
+      "ledger/templates/contracts/README.md",
+      "ledger/templates/decisions.log",
+      "ledger/templates/design-tree.json",
+      "ledger/templates/glossary.md",
+      "ledger/templates/logs/.gitkeep",
+      "ledger/templates/spec.md",
+      "ledger/templates/tree.json"
+    ],
+    "plugins": [
+      "plugins/coordinator-guard/index.ts"
+    ],
+    "protocol": [
+      "protocol/envelopes.md",
+      "protocol/envelopes.schema.json"
+    ],
+    "scripts": [
+      "scripts/check-diff.py",
+      "scripts/design-tree.py",
+      "scripts/generate-pack-manifest.py",
+      "scripts/validate-envelope.py",
+      "scripts/validate-skill.py",
+      "scripts/validate-tree.py"
+    ],
+    "skills": [
+      "skills/authoring/agentic-artifacts/SKILL.md",
+      "skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "skills/exploration/codebase-map/SKILL.md",
+      "skills/planning/contract-first/SKILL.md",
+      "skills/planning/domain-modeling/SKILL.md",
+      "skills/planning/grilling/SKILL.md",
+      "skills/quality/adversarial-review/SKILL.md",
+      "skills/quality/comment-sweep/SKILL.md",
+      "skills/quality/maintainability/SKILL.md",
+      "skills/writing/unslop/SKILL.md"
+    ],
+    "tests": [
+      "tests/test_inventory.py",
+      "tests/test_validators.py"
+    ]
+  },
   "files": [
-    {"path": "README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["humans", "machines-reading-docs"], "purpose": "pack documentation and inventory"},
-    {"path": ".gitignore", "kind": "config", "id": null, "installed_path": null, "required": false, "consumers": ["git"], "purpose": "ignore Python caches in pack repo"},
-    {"path": "opencode.jsonc", "kind": "config", "id": null, "installed_path": ".opencode/opencode.jsonc", "required": true, "consumers": ["opencode"], "purpose": "default_agent=coordinator; instructions; tool_output caps; subagent_depth=1; global shell permissions"},
-    {"path": "AGENTS.md", "kind": "instructions", "id": null, "installed_path": ".opencode/AGENTS.md", "required": true, "consumers": ["opencode:instructions[]", "all agents"], "purpose": "shared invariants loaded every session"},
-    {"path": "agents/coordinator.md", "kind": "agent", "id": "coordinator", "mode": "primary", "steps": null, "installed_path": ".opencode/agents/coordinator.md", "required": true, "consumers": ["opencode"], "purpose": "only user-facing agent; spawns builder/explorer/verifier; may question user"},
-    {"path": "agents/builder.md", "kind": "agent", "id": "builder", "mode": "subagent", "steps": 60, "installed_path": ".opencode/agents/builder.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=write_isolated)"], "purpose": "implements one scoped change; protected-path edits denied"},
-    {"path": "agents/explorer.md", "kind": "agent", "id": "explorer", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/explorer.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=read_only)"], "purpose": "read-only codebase mapping"},
-    {"path": "agents/verifier.md", "kind": "agent", "id": "verifier", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/verifier.md", "required": true, "consumers": ["opencode", "coordinator:TASK(mode=read_only,rw=[])"], "purpose": "read-only adversarial review vs acceptance criteria"},
-    {"path": "agents/comment-sweeper.md", "kind": "agent", "id": "comment-sweeper", "mode": "subagent", "steps": 25, "installed_path": ".opencode/agents/comment-sweeper.md", "required": false, "consumers": ["opencode", "coordinator:TASK(mode=read_only,rw=[])"], "purpose": "read-only classified comment/suppression inventory; report only, never edits"},
-    {"path": "commands/verify.md", "kind": "command", "id": "/verify", "frontmatter": {"agent": "verifier", "subagent": true}, "installed_path": ".opencode/commands/verify.md", "required": false, "consumers": ["opencode"], "purpose": "run verifier subagent on current diff"},
-    {"path": "commands/simplify.md", "kind": "command", "id": "/simplify", "frontmatter": {}, "installed_path": ".opencode/commands/simplify.md", "required": false, "consumers": ["opencode"], "purpose": "inline behavior-preserving simplification of current diff"},
-    {"path": "commands/stacked-commits.md", "kind": "command", "id": "/stacked-commits", "frontmatter": {}, "installed_path": ".opencode/commands/stacked-commits.md", "required": false, "consumers": ["opencode"], "purpose": "sequence uncommitted changes into stacked commits; never pushes"},
-    {"path": "commands/api-docs.md", "kind": "command", "id": "/api-docs", "frontmatter": {"subagent": false}, "installed_path": ".opencode/commands/api-docs.md", "required": false, "consumers": ["opencode"], "purpose": "inline docs and idiomatic-naming pass over current diff"},
-    {"path": "commands/no-comments.md", "kind": "command", "id": "/no-comments", "frontmatter": {}, "installed_path": ".opencode/commands/no-comments.md", "required": false, "consumers": ["opencode"], "purpose": "coordinator workflow: comment-sweeper sweep, audit, builder fixes for accepted findings"},
-    {"path": "commands/grill.md", "kind": "command", "id": "/grill", "frontmatter": {}, "installed_path": ".opencode/commands/grill.md", "required": false, "consumers": ["opencode", "coordinator"], "purpose": "coordinator workflow: grilling interview in frontier rounds; decisions persist via scripts/design-tree.py"},
-    {"path": "skills/exploration/codebase-map/SKILL.md", "kind": "skill", "id": "codebase-map", "domain": "exploration", "installed_path": ".opencode/skills/exploration/codebase-map/SKILL.md", "required": false, "consumers": ["skill:codebase-map"], "purpose": "produce compact ref-exact codebase maps"},
-    {"path": "skills/planning/contract-first/SKILL.md", "kind": "skill", "id": "contract-first", "domain": "planning", "installed_path": ".opencode/skills/planning/contract-first/SKILL.md", "required": false, "consumers": ["skill:contract-first"], "purpose": "freeze spec/contracts/scope/acceptance before implementation; consumes a confirmed design tree"},
-    {"path": "skills/planning/grilling/SKILL.md", "kind": "skill", "id": "grilling", "domain": "planning", "installed_path": ".opencode/skills/planning/grilling/SKILL.md", "required": false, "consumers": ["skill:grilling", "coordinator", "commands/grill.md"], "purpose": "frontier-round design-tree interview with script-owned persistence and confirmation gate"},
-    {"path": "skills/planning/domain-modeling/SKILL.md", "kind": "skill", "id": "domain-modeling", "domain": "planning", "installed_path": ".opencode/skills/planning/domain-modeling/SKILL.md", "required": false, "consumers": ["skill:domain-modeling", "skill:grilling", "coordinator"], "purpose": "glossary discipline and ADR bar mapped to .agent/glossary.md and .agent/decisions.log"},
-    {"path": "skills/quality/adversarial-review/SKILL.md", "kind": "skill", "id": "adversarial-review", "domain": "quality", "installed_path": ".opencode/skills/quality/adversarial-review/SKILL.md", "required": false, "consumers": ["skill:adversarial-review", "verifier"], "purpose": "Tier 2 skeptical review checklist and severity calibration"},
-    {"path": "skills/quality/comment-sweep/SKILL.md", "kind": "skill", "id": "comment-sweep", "domain": "quality", "installed_path": ".opencode/skills/quality/comment-sweep/SKILL.md", "required": false, "consumers": ["skill:comment-sweep", "comment-sweeper", "coordinator", "builder"], "purpose": "comment keep-list, suppression triage, encoding ladder, audit/fix procedure"},
-    {"path": "skills/quality/maintainability/SKILL.md", "kind": "skill", "id": "maintainability", "domain": "quality", "installed_path": ".opencode/skills/quality/maintainability/SKILL.md", "required": false, "consumers": ["skill:maintainability", "builder", "verifier"], "purpose": "diff hygiene and anti-overengineering rules"},
-    {"path": "skills/writing/unslop/SKILL.md", "kind": "skill", "id": "unslop", "domain": "writing", "installed_path": ".opencode/skills/writing/unslop/SKILL.md", "required": false, "consumers": ["skill:unslop"], "purpose": "cut AI tells from writing; stable rule IDs"},
-    {"path": "protocol/envelopes.md", "kind": "protocol", "id": null, "installed_path": ".opencode/protocol/envelopes.md", "required": true, "consumers": ["opencode:instructions[]", "all agents", "scripts/validate-envelope.py"], "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"},
-    {"path": "protocol/envelopes.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/protocol/envelopes.schema.json", "required": false, "consumers": ["humans", "machines"], "purpose": "reference JSON Schema (draft 2020-12) for TASK/RES/VER; validator script is enforced gate"},
-    {"path": "ledger/README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["coordinator", "humans"], "purpose": "ledger index: templates/schemas to installed .agent/ mapping, writers, validators, scaffold rule"},
-    {"path": "ledger/templates/spec.md", "kind": "ledger-template", "id": null, "installed_path": ".agent/spec.md", "required": false, "consumers": ["coordinator"], "purpose": "seed for versioned spec spec:<id>@v<n>; coordinator-only writer"},
-    {"path": "ledger/templates/contracts/README.md", "kind": "ledger-template", "id": null, "installed_path": ".agent/contracts/README.md", "required": false, "consumers": ["coordinator"], "purpose": "contract module conventions ctr:<mod>@v<n>; coordinator-only writer"},
-    {"path": "ledger/templates/decisions.log", "kind": "ledger-template", "id": null, "installed_path": ".agent/decisions.log", "required": false, "consumers": ["coordinator"], "purpose": "seed for append-only ADR log adr:<n>|decision|reason|affected_paths"},
-    {"path": "ledger/templates/tree.json", "kind": "ledger-template", "id": null, "installed_path": ".agent/tree.json", "required": false, "consumers": ["coordinator", "plugins/coordinator-guard"], "purpose": "seed Spine task DAG (root_id=root, nodes={}); validated by scripts/validate-tree.py"},
-    {"path": "ledger/templates/design-tree.json", "kind": "ledger-template", "id": null, "installed_path": ".agent/design-tree.json", "required": false, "consumers": ["coordinator", "scripts/design-tree.py"], "purpose": "seed for grilling decision tree design:<id>(/<node>); mutated only via scripts/design-tree.py"},
-    {"path": "ledger/templates/glossary.md", "kind": "ledger-template", "id": null, "installed_path": ".agent/glossary.md", "required": false, "consumers": ["coordinator"], "purpose": "seed for canonical project glossary; coordinator-only writer"},
-    {"path": "ledger/templates/logs/.gitkeep", "kind": "ledger-template", "id": null, "installed_path": ".agent/logs/.gitkeep", "required": false, "consumers": ["git"], "purpose": "keep .agent/logs/ directory in git"},
-    {"path": "ledger/schemas/tree.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/ledger/schemas/tree.schema.json", "required": false, "consumers": ["coordinator", "scripts/validate-tree.py"], "purpose": "pack-only reference JSON Schema (draft 2020-12) for .agent/tree.json; never copied to .agent/"},
-    {"path": "ledger/schemas/design-tree.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/ledger/schemas/design-tree.schema.json", "required": false, "consumers": ["coordinator", "scripts/design-tree.py"], "purpose": "pack-only reference JSON Schema (draft 2020-12) for .agent/design-tree.json; never copied to .agent/"},
-    {"path": "scripts/validate-envelope.py", "kind": "script", "id": null, "invocation": "python3 scripts/validate-envelope.py [file|stdin]", "installed_path": ".opencode/scripts/validate-envelope.py", "required": true, "consumers": ["coordinator", "plugins/coordinator-guard"], "purpose": "stdlib-only TASK/RES/VER validator; exit 0 OK / 1 violations"},
-    {"path": "scripts/validate-tree.py", "kind": "script", "id": null, "invocation": "python3 scripts/validate-tree.py [path=.agent/tree.json]", "installed_path": ".opencode/scripts/validate-tree.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only tree.json validator: structure, deps/cycles, RUNNING rw disjointness; exit 0/1"},
-    {"path": "scripts/check-diff.py", "kind": "script", "id": null, "invocation": "python3 scripts/check-diff.py <TASK.json> [--base REF] [--allow GLOB]... [--allow-ledger]", "installed_path": ".opencode/scripts/check-diff.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only diff-vs-TASK scope check (protected paths, ro, outside rw); exit 0/1"},
-    {"path": "scripts/design-tree.py", "kind": "script", "id": null, "invocation": "python3 scripts/design-tree.py [--file PATH] init|add|frontier|settle|defer|reopen|confirm|show|validate", "installed_path": ".opencode/scripts/design-tree.py", "required": false, "consumers": ["coordinator", "commands/grill.md", "skill:grilling"], "purpose": "CLI owner of .agent/design-tree.json: atomic validated writes, frontier computation, settle ordering by construction; exit 0/1"},
-    {"path": "plugins/coordinator-guard/index.ts", "kind": "plugin", "id": "coordinator.guard", "installed_path": ".opencode/plugins/coordinator-guard/index.ts", "required": false, "consumers": ["opencode"], "purpose": "optional pre-dispatch gate (execute.before), child binding (execute.after), reply capture to .artifacts/, tree.json upserts; delegates shape checks to scripts/validate-envelope.py"},
-    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "21 stdlib unittest tests: EnvelopeTests, TreeTests, DesignTreeTests, CheckDiffTests, AgentPermissionTests"}
+    {
+      "path": ".gitignore",
+      "kind": "config",
+      "id": null,
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "git"
+      ],
+      "purpose": "ignore Python caches in pack repo"
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "instructions",
+      "id": null,
+      "installed_path": ".opencode/AGENTS.md",
+      "required": true,
+      "consumers": [
+        "opencode:instructions[]",
+        "all agents"
+      ],
+      "purpose": "shared invariants loaded every session"
+    },
+    {
+      "path": "LICENSE",
+      "kind": "config",
+      "id": null,
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "humans"
+      ],
+      "purpose": "pack license (MIT)"
+    },
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "id": null,
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "humans",
+        "machines-reading-docs"
+      ],
+      "purpose": "pack documentation and inventory"
+    },
+    {
+      "path": "agents/builder.md",
+      "kind": "agent",
+      "id": "builder",
+      "mode": "subagent",
+      "steps": 60,
+      "installed_path": ".opencode/agents/builder.md",
+      "required": true,
+      "consumers": [
+        "opencode",
+        "coordinator:TASK(mode=write_isolated)"
+      ],
+      "purpose": "implements one scoped change; protected-path edits denied"
+    },
+    {
+      "path": "agents/comment-sweeper.md",
+      "kind": "agent",
+      "id": "comment-sweeper",
+      "mode": "subagent",
+      "steps": 25,
+      "installed_path": ".opencode/agents/comment-sweeper.md",
+      "required": false,
+      "consumers": [
+        "opencode",
+        "coordinator:TASK(mode=read_only,rw=[])"
+      ],
+      "purpose": "read-only classified comment/suppression inventory; report only, never edits"
+    },
+    {
+      "path": "agents/coordinator.md",
+      "kind": "agent",
+      "id": "coordinator",
+      "mode": "primary",
+      "steps": null,
+      "installed_path": ".opencode/agents/coordinator.md",
+      "required": true,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "only user-facing agent; spawns builder/explorer/verifier; may question user"
+    },
+    {
+      "path": "agents/explorer.md",
+      "kind": "agent",
+      "id": "explorer",
+      "mode": "subagent",
+      "steps": 25,
+      "installed_path": ".opencode/agents/explorer.md",
+      "required": true,
+      "consumers": [
+        "opencode",
+        "coordinator:TASK(mode=read_only)"
+      ],
+      "purpose": "read-only codebase mapping"
+    },
+    {
+      "path": "agents/verifier.md",
+      "kind": "agent",
+      "id": "verifier",
+      "mode": "subagent",
+      "steps": 25,
+      "installed_path": ".opencode/agents/verifier.md",
+      "required": true,
+      "consumers": [
+        "opencode",
+        "coordinator:TASK(mode=read_only,rw=[])"
+      ],
+      "purpose": "read-only adversarial review vs acceptance criteria"
+    },
+    {
+      "path": "commands/api-docs.md",
+      "kind": "command",
+      "id": "/api-docs",
+      "frontmatter": {
+        "subagent": false
+      },
+      "installed_path": ".opencode/commands/api-docs.md",
+      "required": false,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "inline docs and idiomatic-naming pass over current diff"
+    },
+    {
+      "path": "commands/grill.md",
+      "kind": "command",
+      "id": "/grill",
+      "frontmatter": {},
+      "installed_path": ".opencode/commands/grill.md",
+      "required": false,
+      "consumers": [
+        "opencode",
+        "coordinator"
+      ],
+      "purpose": "coordinator workflow: grilling interview in frontier rounds; decisions persist via scripts/design-tree.py"
+    },
+    {
+      "path": "commands/no-comments.md",
+      "kind": "command",
+      "id": "/no-comments",
+      "frontmatter": {},
+      "installed_path": ".opencode/commands/no-comments.md",
+      "required": false,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "coordinator workflow: comment-sweeper sweep, audit, builder fixes for accepted findings"
+    },
+    {
+      "path": "commands/simplify.md",
+      "kind": "command",
+      "id": "/simplify",
+      "frontmatter": {},
+      "installed_path": ".opencode/commands/simplify.md",
+      "required": false,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "inline behavior-preserving simplification of current diff"
+    },
+    {
+      "path": "commands/stacked-commits.md",
+      "kind": "command",
+      "id": "/stacked-commits",
+      "frontmatter": {},
+      "installed_path": ".opencode/commands/stacked-commits.md",
+      "required": false,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "sequence uncommitted changes into stacked commits; never pushes"
+    },
+    {
+      "path": "commands/verify.md",
+      "kind": "command",
+      "id": "/verify",
+      "frontmatter": {
+        "agent": "verifier",
+        "subagent": true
+      },
+      "installed_path": ".opencode/commands/verify.md",
+      "required": false,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "run verifier subagent on current diff"
+    },
+    {
+      "path": "ledger/README.md",
+      "kind": "doc",
+      "id": null,
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "humans"
+      ],
+      "purpose": "ledger index: templates/schemas to installed .agent/ mapping, writers, validators, scaffold rule"
+    },
+    {
+      "path": "ledger/schemas/design-tree.schema.json",
+      "kind": "schema",
+      "id": null,
+      "installed_path": ".opencode/ledger/schemas/design-tree.schema.json",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "scripts/design-tree.py"
+      ],
+      "purpose": "pack-only reference JSON Schema (draft 2020-12) for .agent/design-tree.json; never copied to .agent/"
+    },
+    {
+      "path": "ledger/schemas/tree.schema.json",
+      "kind": "schema",
+      "id": null,
+      "installed_path": ".opencode/ledger/schemas/tree.schema.json",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "scripts/validate-tree.py"
+      ],
+      "purpose": "pack-only reference JSON Schema (draft 2020-12) for .agent/tree.json; never copied to .agent/"
+    },
+    {
+      "path": "ledger/templates/contracts/README.md",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/contracts/README.md",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "contract module conventions ctr:<mod>@v<n>; coordinator-only writer"
+    },
+    {
+      "path": "ledger/templates/decisions.log",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/decisions.log",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "seed for append-only ADR log adr:<n>|decision|reason|affected_paths"
+    },
+    {
+      "path": "ledger/templates/design-tree.json",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/design-tree.json",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "scripts/design-tree.py"
+      ],
+      "purpose": "seed for grilling decision tree design:<id>(/<node>); mutated only via scripts/design-tree.py"
+    },
+    {
+      "path": "ledger/templates/glossary.md",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/glossary.md",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "seed for canonical project glossary; coordinator-only writer"
+    },
+    {
+      "path": "ledger/templates/logs/.gitkeep",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/logs/.gitkeep",
+      "required": false,
+      "consumers": [
+        "git"
+      ],
+      "purpose": "keep .agent/logs/ directory in git"
+    },
+    {
+      "path": "ledger/templates/spec.md",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/spec.md",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "seed for versioned spec spec:<id>@v<n>; coordinator-only writer"
+    },
+    {
+      "path": "ledger/templates/tree.json",
+      "kind": "ledger-template",
+      "id": null,
+      "installed_path": ".agent/tree.json",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "plugins/coordinator-guard"
+      ],
+      "purpose": "seed Spine task DAG (root_id=root, nodes={}); validated by scripts/validate-tree.py"
+    },
+    {
+      "path": "opencode.jsonc",
+      "kind": "config",
+      "id": null,
+      "installed_path": ".opencode/opencode.jsonc",
+      "required": true,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "default_agent=coordinator; instructions; tool_output caps; subagent_depth=1; global shell permissions"
+    },
+    {
+      "path": "plugins/coordinator-guard/index.ts",
+      "kind": "plugin",
+      "id": "coordinator.guard",
+      "installed_path": ".opencode/plugins/coordinator-guard/index.ts",
+      "required": false,
+      "consumers": [
+        "opencode"
+      ],
+      "purpose": "optional pre-dispatch gate (execute.before), child binding (execute.after), reply capture to .artifacts/, tree.json upserts; delegates shape checks to scripts/validate-envelope.py"
+    },
+    {
+      "path": "protocol/envelopes.md",
+      "kind": "protocol",
+      "id": null,
+      "installed_path": ".opencode/protocol/envelopes.md",
+      "required": true,
+      "consumers": [
+        "opencode:instructions[]",
+        "all agents",
+        "scripts/validate-envelope.py"
+      ],
+      "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"
+    },
+    {
+      "path": "protocol/envelopes.schema.json",
+      "kind": "schema",
+      "id": null,
+      "installed_path": ".opencode/protocol/envelopes.schema.json",
+      "required": false,
+      "consumers": [
+        "humans",
+        "machines"
+      ],
+      "purpose": "reference JSON Schema (draft 2020-12) for TASK/RES/VER; validator script is enforced gate"
+    },
+    {
+      "path": "scripts/check-diff.py",
+      "kind": "script",
+      "id": null,
+      "invocation": "python3 scripts/check-diff.py <TASK.json> [--base REF] [--allow GLOB]... [--allow-ledger]",
+      "installed_path": ".opencode/scripts/check-diff.py",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "stdlib-only diff-vs-TASK scope check (protected paths, ro, outside rw); exit 0/1"
+    },
+    {
+      "path": "scripts/design-tree.py",
+      "kind": "script",
+      "id": null,
+      "invocation": "python3 scripts/design-tree.py [--file PATH] init|add|frontier|settle|defer|reopen|confirm|show|validate",
+      "installed_path": ".opencode/scripts/design-tree.py",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "commands/grill.md",
+        "skill:grilling"
+      ],
+      "purpose": "CLI owner of .agent/design-tree.json: atomic validated writes, frontier computation, settle ordering by construction; exit 0/1"
+    },
+    {
+      "path": "scripts/generate-pack-manifest.py",
+      "kind": "script",
+      "id": null,
+      "installed_path": ".opencode/scripts/generate-pack-manifest.py",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "developers",
+        "tests/test_inventory.py"
+      ],
+      "purpose": "regenerates README/AGENTS inventory sections (file count + structure); preserves existing per-file definitions and adds TODO stubs for new files",
+      "invocation": "python3 scripts/generate-pack-manifest.py [--check]"
+    },
+    {
+      "path": "scripts/validate-envelope.py",
+      "kind": "script",
+      "id": null,
+      "invocation": "python3 scripts/validate-envelope.py [file|stdin]",
+      "installed_path": ".opencode/scripts/validate-envelope.py",
+      "required": true,
+      "consumers": [
+        "coordinator",
+        "plugins/coordinator-guard"
+      ],
+      "purpose": "stdlib-only TASK/RES/VER validator; exit 0 OK / 1 violations"
+    },
+    {
+      "path": "scripts/validate-skill.py",
+      "kind": "script",
+      "id": null,
+      "installed_path": ".opencode/scripts/validate-skill.py",
+      "required": false,
+      "consumers": [
+        "coordinator",
+        "developers",
+        "skill:agentic-artifacts"
+      ],
+      "purpose": "stdlib-only skill validator (frontmatter name/description, name=dir, Use-when trigger, refs depth, local links); exit 0/1",
+      "invocation": "python3 scripts/validate-skill.py <skill-dir-or-SKILL.md> [...]"
+    },
+    {
+      "path": "scripts/validate-tree.py",
+      "kind": "script",
+      "id": null,
+      "invocation": "python3 scripts/validate-tree.py [path=.agent/tree.json]",
+      "installed_path": ".opencode/scripts/validate-tree.py",
+      "required": false,
+      "consumers": [
+        "coordinator"
+      ],
+      "purpose": "stdlib-only tree.json validator: structure, deps/cycles, RUNNING rw disjointness; exit 0/1"
+    },
+    {
+      "path": "skills/authoring/agentic-artifacts/SKILL.md",
+      "kind": "skill",
+      "id": "agentic-artifacts",
+      "installed_path": ".opencode/skills/authoring/agentic-artifacts/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:agentic-artifacts",
+        "coordinator"
+      ],
+      "purpose": "discipline for creating/revising OpenCode agents, skills, commands, hooks/plugins, and validators; deterministic enforcement + pack wiring conventions",
+      "domain": "authoring"
+    },
+    {
+      "path": "skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "kind": "skill-asset",
+      "id": null,
+      "installed_path": ".opencode/skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "required": false,
+      "consumers": [
+        "skill:agentic-artifacts"
+      ],
+      "purpose": "reference: OpenCode pack directory map, frontmatter/permission/envelope formats, subagent wiring checklist, validator commands"
+    },
+    {
+      "path": "skills/exploration/codebase-map/SKILL.md",
+      "kind": "skill",
+      "id": "codebase-map",
+      "domain": "exploration",
+      "installed_path": ".opencode/skills/exploration/codebase-map/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:codebase-map"
+      ],
+      "purpose": "produce compact ref-exact codebase maps"
+    },
+    {
+      "path": "skills/planning/contract-first/SKILL.md",
+      "kind": "skill",
+      "id": "contract-first",
+      "domain": "planning",
+      "installed_path": ".opencode/skills/planning/contract-first/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:contract-first"
+      ],
+      "purpose": "freeze spec/contracts/scope/acceptance before implementation; consumes a confirmed design tree"
+    },
+    {
+      "path": "skills/planning/domain-modeling/SKILL.md",
+      "kind": "skill",
+      "id": "domain-modeling",
+      "domain": "planning",
+      "installed_path": ".opencode/skills/planning/domain-modeling/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:domain-modeling",
+        "skill:grilling",
+        "coordinator"
+      ],
+      "purpose": "glossary discipline and ADR bar mapped to .agent/glossary.md and .agent/decisions.log"
+    },
+    {
+      "path": "skills/planning/grilling/SKILL.md",
+      "kind": "skill",
+      "id": "grilling",
+      "domain": "planning",
+      "installed_path": ".opencode/skills/planning/grilling/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:grilling",
+        "coordinator",
+        "commands/grill.md"
+      ],
+      "purpose": "frontier-round design-tree interview with script-owned persistence and confirmation gate"
+    },
+    {
+      "path": "skills/quality/adversarial-review/SKILL.md",
+      "kind": "skill",
+      "id": "adversarial-review",
+      "domain": "quality",
+      "installed_path": ".opencode/skills/quality/adversarial-review/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:adversarial-review",
+        "verifier"
+      ],
+      "purpose": "Tier 2 skeptical review checklist and severity calibration"
+    },
+    {
+      "path": "skills/quality/comment-sweep/SKILL.md",
+      "kind": "skill",
+      "id": "comment-sweep",
+      "domain": "quality",
+      "installed_path": ".opencode/skills/quality/comment-sweep/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:comment-sweep",
+        "comment-sweeper",
+        "coordinator",
+        "builder"
+      ],
+      "purpose": "comment keep-list, suppression triage, encoding ladder, audit/fix procedure"
+    },
+    {
+      "path": "skills/quality/maintainability/SKILL.md",
+      "kind": "skill",
+      "id": "maintainability",
+      "domain": "quality",
+      "installed_path": ".opencode/skills/quality/maintainability/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:maintainability",
+        "builder",
+        "verifier"
+      ],
+      "purpose": "diff hygiene and anti-overengineering rules"
+    },
+    {
+      "path": "skills/writing/unslop/SKILL.md",
+      "kind": "skill",
+      "id": "unslop",
+      "domain": "writing",
+      "installed_path": ".opencode/skills/writing/unslop/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:unslop"
+      ],
+      "purpose": "cut AI tells from writing; stable rule IDs"
+    },
+    {
+      "path": "tests/test_inventory.py",
+      "kind": "test",
+      "id": null,
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "developers"
+      ],
+      "purpose": "fails when README/AGENTS inventory sections drift from pack files; directs regeneration via generate-pack-manifest.py",
+      "invocation": "python3 -m unittest tests.test_inventory"
+    },
+    {
+      "path": "tests/test_validators.py",
+      "kind": "test",
+      "id": null,
+      "invocation": "python3 -m unittest discover -s tests",
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "developers"
+      ],
+      "purpose": "21 stdlib unittest tests: EnvelopeTests, TreeTests, DesignTreeTests, CheckDiffTests, AgentPermissionTests"
+    }
   ]
 }
 ```
 <!-- inventory:end -->
 
-Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 41 files`:
+Consistency check (manifest section matches pack files on disk). Run from pack root:
 
 ```sh
-python3 - <<'PY'
-import json, re, subprocess
-md = open('README.md').read()
-fence = chr(96) * 3
-block = re.search(r'inventory:start.*?' + fence + r'json(.*?)' + fence, md, re.S).group(1)
-listed = sorted(f['path'] for f in json.loads(block)['files'])
-tracked = sorted(subprocess.check_output(['git', 'ls-files'], text=True).split())
-ok = listed == tracked
-print('IN-SYNC', len(tracked), 'files' if ok else
-      f'DRIFT listed-only={sorted(set(listed)-set(tracked))} tracked-only={sorted(set(tracked)-set(listed))}')
-PY
+python3 scripts/generate-pack-manifest.py --check
+```
+
+If it fails (files added/removed/renamed), regenerate and then fill any new `TODO` definition fields:
+
+```sh
+python3 scripts/generate-pack-manifest.py
 ```
 
 ## Agents
@@ -200,6 +811,7 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `comment-sweep` | `skills/quality/comment-sweep/SKILL.md` | Auditing/deleting comments, TODOs, and suppressions; judging keep-list exceptions or encoding a comment-stated constraint |
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
+| `agentic-artifacts` | `skills/authoring/agentic-artifacts/SKILL.md` | Creating or revising OpenCode agents, skills, commands, hooks/plugins, or their validators in this repo |
 | `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
 
 ## Commands

@@ -38,3 +38,81 @@ Present the blocker, 2 to 3 concrete options with trade-offs, and a safe default
 - **Tier 0 (every task):** build, typecheck, lint, scoped tests, protected-path diff check. Run all of them via `shell` before any success claim.
 - **Tier 1 (coordinator, at integration):** broader/integration tests, dead-code and dependency sanity check.
 - **Tier 2 (conditional):** `verifier` subagent when the change touches a public API/contract, security/auth/concurrency/migrations, exceeds ~250 net LOC, is subjective UI/UX, needed ≥2 repair retries, or is the root task's final acceptance.
+
+## Pack inventory (generated)
+
+<!-- inventory:start -->
+```json
+{
+  "file_count": 47,
+  "structure": {
+    "(root)": [
+      ".gitignore",
+      "AGENTS.md",
+      "LICENSE",
+      "README.md",
+      "opencode.jsonc"
+    ],
+    "agents": [
+      "agents/builder.md",
+      "agents/comment-sweeper.md",
+      "agents/coordinator.md",
+      "agents/explorer.md",
+      "agents/verifier.md"
+    ],
+    "commands": [
+      "commands/api-docs.md",
+      "commands/grill.md",
+      "commands/no-comments.md",
+      "commands/simplify.md",
+      "commands/stacked-commits.md",
+      "commands/verify.md"
+    ],
+    "ledger": [
+      "ledger/README.md",
+      "ledger/schemas/design-tree.schema.json",
+      "ledger/schemas/tree.schema.json",
+      "ledger/templates/contracts/README.md",
+      "ledger/templates/decisions.log",
+      "ledger/templates/design-tree.json",
+      "ledger/templates/glossary.md",
+      "ledger/templates/logs/.gitkeep",
+      "ledger/templates/spec.md",
+      "ledger/templates/tree.json"
+    ],
+    "plugins": [
+      "plugins/coordinator-guard/index.ts"
+    ],
+    "protocol": [
+      "protocol/envelopes.md",
+      "protocol/envelopes.schema.json"
+    ],
+    "scripts": [
+      "scripts/check-diff.py",
+      "scripts/design-tree.py",
+      "scripts/generate-pack-manifest.py",
+      "scripts/validate-envelope.py",
+      "scripts/validate-skill.py",
+      "scripts/validate-tree.py"
+    ],
+    "skills": [
+      "skills/authoring/agentic-artifacts/SKILL.md",
+      "skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "skills/exploration/codebase-map/SKILL.md",
+      "skills/planning/contract-first/SKILL.md",
+      "skills/planning/domain-modeling/SKILL.md",
+      "skills/planning/grilling/SKILL.md",
+      "skills/quality/adversarial-review/SKILL.md",
+      "skills/quality/comment-sweep/SKILL.md",
+      "skills/quality/maintainability/SKILL.md",
+      "skills/writing/unslop/SKILL.md"
+    ],
+    "tests": [
+      "tests/test_inventory.py",
+      "tests/test_validators.py"
+    ]
+  },
+  "note": "Per-file definitions live in README.md manifest (canonical). Run scripts/generate-pack-manifest.py to refresh."
+}
+```
+<!-- inventory:end -->
