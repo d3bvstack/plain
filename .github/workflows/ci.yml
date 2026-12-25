@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [master]
+  push :
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile scripts
+        run: python3 -m py_compile scripts/*.py
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Validate skills
+        run: python3 scripts/validate-skill.py skills/*/*/SKILL.md
+      - name: Manifest in sync
+        run: python3 scripts/generate-pack-manifest.py --check

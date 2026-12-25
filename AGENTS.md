@@ -44,8 +44,11 @@ Present the blocker, 2 to 3 concrete options with trade-offs, and a safe default
 <!-- inventory:start -->
 ```json
 {
-  "file_count": 47,
+  "file_count": 48,
   "structure": {
+    ".github": [
+      ".github/workflows/ci.yml"
+    ],
     "(root)": [
       ".gitignore",
       "AGENTS.md",

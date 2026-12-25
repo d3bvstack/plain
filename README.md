@@ -112,8 +112,11 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ".agent/logs/<task_id>.log",
     ".artifacts/<id>.json"
   ],
-  "file_count": 47,
+  "file_count": 48,
   "structure": {
+    ".github": [
+      ".github/workflows/ci.yml"
+    ],
     "(root)": [
       ".gitignore",
       "AGENTS.md",
@@ -181,6 +184,17 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ]
   },
   "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "kind": "config",
+      "id": null,
+      "installed_path": ".opencode/.github/workflows/ci.yml",
+      "required": false,
+      "consumers": [
+        "github-actions"
+      ],
+      "purpose": "CI workflow guarding PRs and pushes to master (compile scripts, unit tests, skill validation, manifest check)"
+    },
     {
       "path": ".gitignore",
       "kind": "config",
