@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing.
+description: Use when asked to cut AI tells, de-slop, or clean up writing that sounds machine-generated. Not for drafting from scratch.
 disable-model-invocation: true
 ---
 
