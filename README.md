@@ -1,6 +1,6 @@
 # Lean Multi-Agent Framework for OpenCode
 
-**Version 1.5.0**
+**Version 1.6.0**
 
 A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, nine on-demand skills, and six commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
 
@@ -34,7 +34,7 @@ After either install method, start OpenCode in that project. `coordinator` is th
 
 ## Layout: file and codebase inventory
 
-Paths below are pack-relative (POSIX separators), exhaustive (42 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+Paths below are pack-relative (POSIX separators), exhaustive (47 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
 
 ### Discovery rules (how OpenCode finds things after install)
 
@@ -55,6 +55,11 @@ Paths below are pack-relative (POSIX separators), exhaustive (42 tracked files),
 |---|---|---|---|
 | `README.md` | doc |. | This file; not installed/loaded at runtime |
 | `.gitignore` | config |. | Python cache ignores for the pack repo itself; not loaded at runtime |
+| `LICENSE` | license |. | Concise noncommercial license for the pack repo itself; not loaded at runtime |
+| `.github/ISSUE_TEMPLATE/bug-report.yml` | issue-template |. | Bug report form: `[Bug]: ` title prefix, `bug` label, required summary/steps/expected/actual fields; not installed |
+| `.github/ISSUE_TEMPLATE/feature-request.yml` | issue-template |. | Feature request form: `[Feature]: ` title prefix, `enhancement` label, required problem/solution fields; not installed |
+| `.github/ISSUE_TEMPLATE/task.yml` | issue-template |. | Task form: `[Task]: ` title prefix, `documentation` label, required goal/scope/acceptance-criteria fields; not installed |
+| `.github/pull_request_template.md` | pr-template |. | Pull request template (Summary, Linked issues, Type of change, Testing/verification, Checklist); not installed |
 | `opencode.jsonc` | config | `default_agent: coordinator` | Default agent, `instructions[]`, `tool_output` caps, `experimental.subagent_depth: 1`, global shell permissions |
 | `AGENTS.md` | instructions |. | Shared invariants every agent loads: topology, scope, protected paths, gates, escalation, termination |
 | `agents/coordinator.md` | agent | `coordinator` (`mode: primary`, no `steps` cap) | Only user-facing agent: clarify/plan/delegate/check/integrate; may spawn the 4 subagents, may `question` |
@@ -75,8 +80,9 @@ Paths below are pack-relative (POSIX separators), exhaustive (42 tracked files),
 | `skills/quality/adversarial-review/SKILL.md` | skill | id `adversarial-review`, domain `quality` | Tier 2 skeptical review checklist + severity calibration |
 | `skills/quality/comment-sweep/SKILL.md` | skill | id `comment-sweep`, domain `quality` | Comment keep-list, suppression triage, constraint-encoding ladder, coordinator audit/builder-fix procedure |
 | `skills/quality/maintainability/SKILL.md` | skill | id `maintainability`, domain `quality` | Diff hygiene / anti-overengineering rules |
-| `skills/writing/unslop/SKILL.md` | skill | id `unslop`, domain `writing` | Cut AI tells from writing; stable rule IDs |
 | `skills/github/create-pr/SKILL.md` | skill | id `create-pr`, domain `github` | Branch, push committed work, and open a PR via the GitHub MCP with a body filled from the repo PR template |
+| `skills/writing/unslop/SKILL.md` | skill | id `unslop`, domain `writing` | Cut AI tells from writing; stable rule IDs |
+| `skills/github/open-issue/SKILL.md` | skill | id `open-issue`, domain `github` | Open a GitHub issue by reading the target repo's issue templates, checking for duplicates, and creating through the GitHub MCP |
 | `protocol/envelopes.md` | protocol | envelope types `TASK`/`RES`/`VER` | Key legend, pointer refs (`path#L`, `sym:`, `git:`, `spec:`, `ctr:`, `artifact:`, `log:`), caps, budgets |
 | `protocol/envelopes.schema.json` | schema | JSON Schema draft 2020-12, `$id` `…/schemas/envelopes.schema.json` | Reference schema for the 3 envelopes; `scripts/validate-envelope.py` is the enforced gate |
 | `ledger/README.md` | doc | pack-only index (not installed) | Map of ledger templates/schemas to installed `.agent/` paths, writers, validators; scaffold rule |
@@ -94,7 +100,7 @@ Paths below are pack-relative (POSIX separators), exhaustive (42 tracked files),
 | `scripts/check-diff.py` | script | `check-diff.py <TASK.json> [--base REF] [--allow GLOB]… [--allow-ledger]` to `OK …`, exit 0/1 | Stdlib-only diff-vs-`TASK` scope check: protected paths, `ro`, outside-`rw` |
 | `scripts/design-tree.py` | script | `design-tree.py [--file PATH] init\|add\|frontier\|settle\|defer\|reopen\|confirm\|show\|validate` to `OK …`, exit 0/1 | Stdlib-only CLI owner of `.agent/design-tree.json`: atomic validated writes, frontier computation, settle ordering by construction |
 | `plugins/coordinator-guard/index.ts` | plugin | id `coordinator.guard` (optional) | `execute.before`/`execute.after` hooks + session events: pre-dispatch validation, child binding, reply capture to `.artifacts/<id>.json`, `tree.json` upserts; unexpected errors fail open, validation failures fail closed |
-| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `DesignTreeTests`, `CheckDiffTests`, `AgentPermissionTests` (21 tests) | Stdlib `unittest` for all 4 scripts plus subagent permission ordering: `python3 -m unittest discover -s tests` |
+| `tests/test_validators.py` | test | classes `EnvelopeTests`, `TreeTests`, `DesignTreeTests`, `CheckDiffTests`, `AgentPermissionTests`, `OpenIssueSkillTests` (24 tests) | Stdlib `unittest` for all 4 scripts plus subagent permission ordering, the `open-issue` skill shape, and README inventory sync: `python3 -m unittest discover -s tests` |
 
 Runtime-generated (in the *host project*, never in this pack): `.agent/logs/<task_id>.log` (oversized checker/test output, ref `log:<task_id>`) and `.artifacts/<id>.json` (captured child envelopes, ref `artifact:<id>`).
 
@@ -106,7 +112,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
 ```json
 {
   "pack": "lean-multi-agent",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "installed_root": ".opencode",
   "ledger_root_in_host_project": ".agent",
   "generated_in_host_project_not_in_pack": [
@@ -116,6 +122,11 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
   "files": [
     {"path": "README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["humans", "machines-reading-docs"], "purpose": "pack documentation and inventory"},
     {"path": ".gitignore", "kind": "config", "id": null, "installed_path": null, "required": false, "consumers": ["git"], "purpose": "ignore Python caches in pack repo"},
+    {"path": "LICENSE", "kind": "license", "id": null, "installed_path": null, "required": false, "consumers": ["humans", "github"], "purpose": "concise noncommercial license for the pack repo"},
+    {"path": ".github/ISSUE_TEMPLATE/bug-report.yml", "kind": "issue-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "bug report form: [Bug]: title prefix, bug label, required summary/steps/expected/actual fields"},
+    {"path": ".github/ISSUE_TEMPLATE/feature-request.yml", "kind": "issue-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "feature request form: [Feature]: title prefix, enhancement label, required problem/solution fields"},
+    {"path": ".github/ISSUE_TEMPLATE/task.yml", "kind": "issue-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "task form: [Task]: title prefix, documentation label, required goal/scope/acceptance-criteria fields"},
+    {"path": ".github/pull_request_template.md", "kind": "pr-template", "id": null, "installed_path": null, "required": false, "consumers": ["github", "humans"], "purpose": "pull request template: Summary, Linked issues, Type of change, Testing/verification, Checklist"},
     {"path": "opencode.jsonc", "kind": "config", "id": null, "installed_path": ".opencode/opencode.jsonc", "required": true, "consumers": ["opencode"], "purpose": "default_agent=coordinator; instructions; tool_output caps; subagent_depth=1; global shell permissions"},
     {"path": "AGENTS.md", "kind": "instructions", "id": null, "installed_path": ".opencode/AGENTS.md", "required": true, "consumers": ["opencode:instructions[]", "all agents"], "purpose": "shared invariants loaded every session"},
     {"path": "agents/coordinator.md", "kind": "agent", "id": "coordinator", "mode": "primary", "steps": null, "installed_path": ".opencode/agents/coordinator.md", "required": true, "consumers": ["opencode"], "purpose": "only user-facing agent; spawns builder/explorer/verifier; may question user"},
@@ -136,8 +147,9 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "skills/quality/adversarial-review/SKILL.md", "kind": "skill", "id": "adversarial-review", "domain": "quality", "installed_path": ".opencode/skills/quality/adversarial-review/SKILL.md", "required": false, "consumers": ["skill:adversarial-review", "verifier"], "purpose": "Tier 2 skeptical review checklist and severity calibration"},
     {"path": "skills/quality/comment-sweep/SKILL.md", "kind": "skill", "id": "comment-sweep", "domain": "quality", "installed_path": ".opencode/skills/quality/comment-sweep/SKILL.md", "required": false, "consumers": ["skill:comment-sweep", "comment-sweeper", "coordinator", "builder"], "purpose": "comment keep-list, suppression triage, encoding ladder, audit/fix procedure"},
     {"path": "skills/quality/maintainability/SKILL.md", "kind": "skill", "id": "maintainability", "domain": "quality", "installed_path": ".opencode/skills/quality/maintainability/SKILL.md", "required": false, "consumers": ["skill:maintainability", "builder", "verifier"], "purpose": "diff hygiene and anti-overengineering rules"},
-    {"path": "skills/writing/unslop/SKILL.md", "kind": "skill", "id": "unslop", "domain": "writing", "installed_path": ".opencode/skills/writing/unslop/SKILL.md", "required": false, "consumers": ["skill:unslop"], "purpose": "cut AI tells from writing; stable rule IDs"},
     {"path": "skills/github/create-pr/SKILL.md", "kind": "skill", "id": "create-pr", "domain": "github", "installed_path": ".opencode/skills/github/create-pr/SKILL.md", "required": false, "consumers": ["skill:create-pr", "coordinator"], "purpose": "branch, push committed work, and open a PR via the GitHub MCP using the repo PR template"},
+    {"path": "skills/writing/unslop/SKILL.md", "kind": "skill", "id": "unslop", "domain": "writing", "installed_path": ".opencode/skills/writing/unslop/SKILL.md", "required": false, "consumers": ["skill:unslop"], "purpose": "cut AI tells from writing; stable rule IDs"},
+    {"path": "skills/github/open-issue/SKILL.md", "kind": "skill", "id": "open-issue", "domain": "github", "installed_path": ".opencode/skills/github/open-issue/SKILL.md", "required": false, "consumers": ["skill:open-issue", "coordinator"], "purpose": "open a GitHub issue from the target repo's issue templates with a duplicate check, created via the GitHub MCP"},
     {"path": "protocol/envelopes.md", "kind": "protocol", "id": null, "installed_path": ".opencode/protocol/envelopes.md", "required": true, "consumers": ["opencode:instructions[]", "all agents", "scripts/validate-envelope.py"], "purpose": "TASK/RES/VER key legend, pointer refs, caps, budgets"},
     {"path": "protocol/envelopes.schema.json", "kind": "schema", "id": null, "installed_path": ".opencode/protocol/envelopes.schema.json", "required": false, "consumers": ["humans", "machines"], "purpose": "reference JSON Schema (draft 2020-12) for TASK/RES/VER; validator script is enforced gate"},
     {"path": "ledger/README.md", "kind": "doc", "id": null, "installed_path": null, "required": false, "consumers": ["coordinator", "humans"], "purpose": "ledger index: templates/schemas to installed .agent/ mapping, writers, validators, scaffold rule"},
@@ -155,13 +167,13 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     {"path": "scripts/check-diff.py", "kind": "script", "id": null, "invocation": "python3 scripts/check-diff.py <TASK.json> [--base REF] [--allow GLOB]... [--allow-ledger]", "installed_path": ".opencode/scripts/check-diff.py", "required": false, "consumers": ["coordinator"], "purpose": "stdlib-only diff-vs-TASK scope check (protected paths, ro, outside rw); exit 0/1"},
     {"path": "scripts/design-tree.py", "kind": "script", "id": null, "invocation": "python3 scripts/design-tree.py [--file PATH] init|add|frontier|settle|defer|reopen|confirm|show|validate", "installed_path": ".opencode/scripts/design-tree.py", "required": false, "consumers": ["coordinator", "commands/grill.md", "skill:grilling"], "purpose": "CLI owner of .agent/design-tree.json: atomic validated writes, frontier computation, settle ordering by construction; exit 0/1"},
     {"path": "plugins/coordinator-guard/index.ts", "kind": "plugin", "id": "coordinator.guard", "installed_path": ".opencode/plugins/coordinator-guard/index.ts", "required": false, "consumers": ["opencode"], "purpose": "optional pre-dispatch gate (execute.before), child binding (execute.after), reply capture to .artifacts/, tree.json upserts; delegates shape checks to scripts/validate-envelope.py"},
-    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "21 stdlib unittest tests: EnvelopeTests, TreeTests, DesignTreeTests, CheckDiffTests, AgentPermissionTests"}
+    {"path": "tests/test_validators.py", "kind": "test", "id": null, "invocation": "python3 -m unittest discover -s tests", "installed_path": null, "required": false, "consumers": ["developers"], "purpose": "24 stdlib unittest tests: EnvelopeTests, TreeTests, DesignTreeTests, CheckDiffTests, AgentPermissionTests, OpenIssueSkillTests"}
   ]
 }
 ```
 <!-- inventory:end -->
 
-Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 42 files`:
+Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 47 files`:
 
 ```sh
 python3 - <<'PY'
@@ -202,8 +214,9 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `comment-sweep` | `skills/quality/comment-sweep/SKILL.md` | Auditing/deleting comments, TODOs, and suppressions; judging keep-list exceptions or encoding a comment-stated constraint |
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
-| `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
 | `create-pr` | `skills/github/create-pr/SKILL.md` | Creating a feature branch, pushing local commits, or opening a pull request |
+| `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
+| `open-issue` | `skills/github/open-issue/SKILL.md` | Opening a GitHub issue in a repository with issue templates; reads the target repo's forms, checks for duplicates, and creates the issue via the GitHub MCP |
 
 ## Commands
 
