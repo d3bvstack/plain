@@ -2,7 +2,7 @@
 
 **Version 1.6.0**
 
-A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, nine on-demand skills, and six commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
+A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, ten on-demand skills, and six commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
 
 ## Install
 
@@ -34,7 +34,7 @@ After either install method, start OpenCode in that project. `coordinator` is th
 
 ## Layout: file and codebase inventory
 
-Paths below are pack-relative (POSIX separators), exhaustive (47 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
+Paths below are pack-relative (POSIX separators), exhaustive (48 tracked files), and explicit. no globs. Two views of the same facts: a human table, then a machine-readable manifest (parse the fenced JSON between the `inventory:start`/`inventory:end` markers). If they ever disagree, the manifest is wrong and must be fixed in the same commit as the file change.
 
 ### Discovery rules (how OpenCode finds things after install)
 
@@ -173,7 +173,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
 ```
 <!-- inventory:end -->
 
-Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 47 files`:
+Consistency check (manifest paths match tracked files). Run from pack root, expect `IN-SYNC 48 files`:
 
 ```sh
 python3 - <<'PY'
