@@ -1,9 +1,9 @@
 ---
-name: agentic-artifacts
-description: Use when creating or revising OpenCode agents, skills, commands, hooks/plugins, or their validators in this repo. Covers pack conventions, deterministic enforcement, and verification. Not for normal feature implementation.
+name: pack-artifacts
+description: Use when creating or revising OpenCode pack artifacts in this repo (agents, skills, commands, hooks/plugins, validators, schemas, pack wiring). Not for normal feature implementation.
 ---
 
-# Skill: agentic-artifacts
+# Skill: pack-artifacts
 
 Design and deliver focused, production-grade agentic artifacts for this OpenCode pack: skills, agents, commands, scripts/validators, schemas, and plugins. Favor mechanically checked artifacts over prose-only rules. Keep scope bound to the requested problem.
 

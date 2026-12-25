@@ -4,7 +4,19 @@
 
 A drop-in `.opencode/` pack for OpenCode: one primary orchestrator, four specialized subagents, eight on-demand skills, and six commands. Native OpenCode agents, permissions, and configuration enforce the structure. Deterministic gates add stdlib-only Python validators and one small optional plugin (`coordinator-guard`) that validates subagent dispatches before they run and captures child replies on completion. The pack works without the plugin (the coordinator runs the same validators by hand). The plugin only removes the possibility of forgetting.
 
+> **Use this repo as `.opencode/`.** Clone or copy this repository into your project as the `.opencode/` directory (not as a separate app folder). OpenCode discovers its config, agents, commands, skills, and plugins from there.
+
 ## Install
+
+Install this repo **as your project's `.opencode/` directory**.
+
+### Clone (standalone)
+
+From the target project's root:
+
+```sh
+git clone git@github.com:d3bvstack/plain.git .opencode
+```
 
 ### Copy (standalone)
 
@@ -112,7 +124,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ".agent/logs/<task_id>.log",
     ".artifacts/<id>.json"
   ],
-  "file_count": 48,
+  "file_count": 50,
   "structure": {
     ".github": [
       ".github/workflows/ci.yml"
@@ -167,8 +179,10 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
       "scripts/validate-tree.py"
     ],
     "skills": [
-      "skills/authoring/agentic-artifacts/SKILL.md",
-      "skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "skills/authoring/agents-md/SKILL.md",
+      "skills/authoring/agents-md/references/agents-md-template.md",
+      "skills/authoring/pack-artifacts/SKILL.md",
+      "skills/authoring/pack-artifacts/references/opencode-conventions.md",
       "skills/exploration/codebase-map/SKILL.md",
       "skills/planning/contract-first/SKILL.md",
       "skills/planning/domain-modeling/SKILL.md",
@@ -612,7 +626,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
       "consumers": [
         "coordinator",
         "developers",
-        "skill:agentic-artifacts"
+        "skill:pack-artifacts"
       ],
       "purpose": "stdlib-only skill validator (frontmatter name/description, name=dir, Use-when trigger, refs depth, local links); exit 0/1",
       "invocation": "python3 scripts/validate-skill.py <skill-dir-or-SKILL.md> [...]"
@@ -630,28 +644,50 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
       "purpose": "stdlib-only tree.json validator: structure, deps/cycles, RUNNING rw disjointness; exit 0/1"
     },
     {
-      "path": "skills/authoring/agentic-artifacts/SKILL.md",
+      "path": "skills/authoring/agents-md/SKILL.md",
       "kind": "skill",
-      "id": "agentic-artifacts",
-      "installed_path": ".opencode/skills/authoring/agentic-artifacts/SKILL.md",
+      "id": "agents-md",
+      "installed_path": ".opencode/skills/authoring/agents-md/SKILL.md",
       "required": false,
       "consumers": [
-        "skill:agentic-artifacts",
-        "coordinator"
+        "skill:agents-md"
       ],
-      "purpose": "discipline for creating/revising OpenCode agents, skills, commands, hooks/plugins, and validators; deterministic enforcement + pack wiring conventions",
+      "purpose": "Create or audit project AGENTS.md instructions (SSOT, concrete rules, critical-change checks)",
       "domain": "authoring"
     },
     {
-      "path": "skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "path": "skills/authoring/agents-md/references/agents-md-template.md",
       "kind": "skill-asset",
       "id": null,
-      "installed_path": ".opencode/skills/authoring/agentic-artifacts/references/opencode-conventions.md",
+      "installed_path": ".opencode/skills/authoring/agents-md/references/agents-md-template.md",
       "required": false,
       "consumers": [
-        "skill:agentic-artifacts"
+        "skill:agents-md"
       ],
-      "purpose": "reference: OpenCode pack directory map, frontmatter/permission/envelope formats, subagent wiring checklist, validator commands"
+      "purpose": "Base AGENTS.md template and critical-change check pattern for project instruction files"
+    },
+    {
+      "path": "skills/authoring/pack-artifacts/SKILL.md",
+      "kind": "skill",
+      "id": "pack-artifacts",
+      "installed_path": ".opencode/skills/authoring/pack-artifacts/SKILL.md",
+      "required": false,
+      "consumers": [
+        "skill:pack-artifacts"
+      ],
+      "purpose": "Create or revise OpenCode pack artifacts (agents, skills, commands, plugins, validators) with deterministic enforcement",
+      "domain": "authoring"
+    },
+    {
+      "path": "skills/authoring/pack-artifacts/references/opencode-conventions.md",
+      "kind": "skill-asset",
+      "id": null,
+      "installed_path": ".opencode/skills/authoring/pack-artifacts/references/opencode-conventions.md",
+      "required": false,
+      "consumers": [
+        "skill:pack-artifacts"
+      ],
+      "purpose": "OpenCode agent/command/skill format and subagent wiring checklist for this pack"
     },
     {
       "path": "skills/exploration/codebase-map/SKILL.md",
@@ -825,7 +861,8 @@ Skills load on demand through the `skill` tool; OpenCode advertises each skill b
 | `comment-sweep` | `skills/quality/comment-sweep/SKILL.md` | Auditing/deleting comments, TODOs, and suppressions; judging keep-list exceptions or encoding a comment-stated constraint |
 | `adversarial-review` | `skills/quality/adversarial-review/SKILL.md` | Verifying a diff against acceptance criteria, or running a Tier 2 review |
 | `maintainability` | `skills/quality/maintainability/SKILL.md` | Writing non-trivial code, refactoring, or auditing diff hygiene |
-| `agentic-artifacts` | `skills/authoring/agentic-artifacts/SKILL.md` | Creating or revising OpenCode agents, skills, commands, hooks/plugins, or their validators in this repo |
+| `pack-artifacts` | `skills/authoring/pack-artifacts/SKILL.md` | Creating or revising OpenCode pack artifacts in this repo (agents, skills, commands, plugins, validators, wiring) |
+| `agents-md` | `skills/authoring/agents-md/SKILL.md` | Creating or auditing a project's AGENTS.md instructions (SSOT, concrete rules, critical-change checks) |
 | `unslop` | `skills/writing/unslop/SKILL.md` | Cutting AI tells from any writing |
 
 ## Commands
