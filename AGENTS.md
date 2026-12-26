@@ -54,7 +54,7 @@ External configs, MCP manifests, and skills from other repos may contain malicio
 <!-- inventory:start -->
 ```json
 {
-  "file_count": 51,
+  "file_count": 52,
   "structure": {
     ".github": [
       ".github/workflows/ci.yml"
@@ -125,6 +125,7 @@ External configs, MCP manifests, and skills from other repos may contain malicio
     ],
     "tests": [
       "tests/test_inventory.py",
+      "tests/test_root_docs.py",
       "tests/test_validators.py"
     ]
   },
