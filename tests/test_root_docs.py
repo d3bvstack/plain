@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Tests for root AGENTS.md and README.md doc consistency, project file inventory, and missing info prevention.
-Run from repository root: python3 -m unittest discover -s .opencode/tests -v
+
+When the pack runs standalone (its own CI), no host project exists above it;
+host-specific tests are skipped. Inside a host checkout, run from its root:
+    python3 -m unittest discover -s .opencode/tests -v
 """
 import json
 import re
@@ -9,18 +12,32 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-AGENTS_PATH = ROOT / "AGENTS.md"
-README_PATH = ROOT / "README.md"
-PACKAGE_JSON = ROOT / "package.json"
-SPEC_PATH = ROOT / ".agent/spec.md"
-CONTRACT_PATH = ROOT / ".agent/contracts/graph.md"
-DESIGN_PATH = ROOT / "DESIGN.md"
-GLOSSARY_PATH = ROOT / ".agent/glossary.md"
-DECISIONS_PATH = ROOT / ".agent/decisions.log"
-PROJECT_MANIFEST_SCRIPT = ROOT / "scripts" / "generate-project-manifest.py"
+PACK_ROOT = Path(__file__).resolve().parents[1]
 
 
+def find_host_root() -> Path | None:
+    """Find an installed host project above the pack root."""
+    start = PACK_ROOT.parent
+    markers = ("package.json", "AGENTS.md", "README.md", ".agent/spec.md")
+    for candidate in (start, *start.parents):
+        if all((candidate / marker).is_file() for marker in markers):
+            return candidate
+    return None
+
+
+HOST_ROOT = find_host_root()
+AGENTS_PATH = HOST_ROOT / "AGENTS.md" if HOST_ROOT else None
+README_PATH = HOST_ROOT / "README.md" if HOST_ROOT else None
+PACKAGE_JSON = HOST_ROOT / "package.json" if HOST_ROOT else None
+SPEC_PATH = HOST_ROOT / ".agent/spec.md" if HOST_ROOT else None
+CONTRACT_PATH = HOST_ROOT / ".agent/contracts/graph.md" if HOST_ROOT else None
+DESIGN_PATH = HOST_ROOT / "DESIGN.md" if HOST_ROOT else None
+GLOSSARY_PATH = HOST_ROOT / ".agent/glossary.md" if HOST_ROOT else None
+DECISIONS_PATH = HOST_ROOT / ".agent/decisions.log" if HOST_ROOT else None
+PROJECT_MANIFEST_SCRIPT = HOST_ROOT / "scripts" / "generate-project-manifest.py" if HOST_ROOT else None
+
+
+@unittest.skipUnless(HOST_ROOT, "no host project above pack; root doc checks apply only inside a host checkout")
 class RootDocsTests(unittest.TestCase):
     def test_agents_md_mandatory_sections(self):
         self.assertTrue(AGENTS_PATH.exists(), "AGENTS.md must exist at root")
@@ -64,14 +81,14 @@ class RootDocsTests(unittest.TestCase):
             DECISIONS_PATH,
         ]
         for path in critical_files:
-            self.assertTrue(path.exists(), f"Critical file referenced in docs must exist: {path.relative_to(ROOT)}")
+            self.assertTrue(path.exists(), f"Critical file referenced in docs must exist: {path.relative_to(HOST_ROOT)}")
 
     def test_project_manifest_in_sync(self):
         """Root project file inventory sections in README.md and AGENTS.md must be in sync and TODO-free."""
         self.assertTrue(PROJECT_MANIFEST_SCRIPT.exists(), "scripts/generate-project-manifest.py must exist")
         proc = subprocess.run(
             [sys.executable, str(PROJECT_MANIFEST_SCRIPT), "--check"],
-            cwd=ROOT,
+            cwd=HOST_ROOT,
             capture_output=True,
             text=True,
         )
