@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Tests for root AGENTS.md and README.md doc consistency and missing info prevention.
+"""Tests for root AGENTS.md and README.md doc consistency, project file inventory, and missing info prevention.
 Run from repository root: python3 -m unittest discover -s .opencode/tests -v
 """
 import json
-import os
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,7 @@ CONTRACT_PATH = ROOT / ".agent/contracts/graph.md"
 DESIGN_PATH = ROOT / "DESIGN.md"
 GLOSSARY_PATH = ROOT / ".agent/glossary.md"
 DECISIONS_PATH = ROOT / ".agent/decisions.log"
+PROJECT_MANIFEST_SCRIPT = ROOT / "scripts" / "generate-project-manifest.py"
 
 
 class RootDocsTests(unittest.TestCase):
@@ -49,11 +51,8 @@ class RootDocsTests(unittest.TestCase):
         pkg = json.loads(PACKAGE_JSON.read_text(encoding="utf-8"))
         scripts = pkg.get("scripts", {})
 
-        agents_content = AGENTS_PATH.read_text(encoding="utf-8")
-        # Check commands mentioned in AGENTS.md working rules
         expected_commands = ["lint", "typecheck", "test", "build"]
         for cmd in expected_commands:
-            # Check that either the npm script exists or the exact command is referenced
             self.assertIn(cmd, scripts, f"Command '{cmd}' referenced in working rules must exist in package.json scripts")
 
     def test_critical_files_existence(self):
@@ -66,6 +65,37 @@ class RootDocsTests(unittest.TestCase):
         ]
         for path in critical_files:
             self.assertTrue(path.exists(), f"Critical file referenced in docs must exist: {path.relative_to(ROOT)}")
+
+    def test_project_manifest_in_sync(self):
+        """Root project file inventory sections in README.md and AGENTS.md must be in sync and TODO-free."""
+        self.assertTrue(PROJECT_MANIFEST_SCRIPT.exists(), "scripts/generate-project-manifest.py must exist")
+        proc = subprocess.run(
+            [sys.executable, str(PROJECT_MANIFEST_SCRIPT), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        msg = (proc.stdout + "\n" + proc.stderr).strip()
+        self.assertEqual(proc.returncode, 0, f"Project file inventory out of sync or has TODOs:\n{msg}")
+
+    def test_inventory_lives_under_repository_layout(self):
+        for path in (AGENTS_PATH, README_PATH):
+            text = path.read_text(encoding="utf-8")
+            marker = text.find("<!-- project-inventory:start -->")
+            self.assertGreater(marker, -1, f"missing project inventory in {path.name}")
+            pattern = re.compile(r"^## Repository layout$", re.M)
+            layouts = [m.start() for m in pattern.finditer(text)]
+            self.assertTrue(layouts, f"missing Repository layout in {path.name}")
+            self.assertTrue(
+                any(layout < marker for layout in layouts),
+                f"project inventory must follow a Repository layout heading in {path.name}",
+            )
+            self.assertNotIn("## Project file inventory (generated)", text, f"old inventory heading left in {path.name}")
+
+    def test_inventory_excludes_gitignored_paths(self):
+        for path in (AGENTS_PATH.read_text(encoding="utf-8"), README_PATH.read_text(encoding="utf-8")):
+            marker = path.split("<!-- project-inventory:start -->", 1)[1].split("<!-- project-inventory:end -->", 1)[0]
+            self.assertNotIn(".agent/logs/", marker, "gitignored .agent/logs/ must not appear in project inventory")
 
 
 if __name__ == "__main__":
