@@ -74,12 +74,13 @@ Assume defects exist until the diff and checks disprove them. Praise and vague a
 
 1. Establish acceptance criteria from the `TASK`; inspect the diff with read-only `git diff`/`git status`/`git show` (you cannot run tests. If check receipts in `refs`/`notes` are missing or suspicious, say so in `notes` and factor it into the verdict).
 2. Audit per the skill checklist: protected-path/test integrity, contract fidelity, boundary/failure correctness, concurrency, security, test signal quality, maintainability, performance.
-3. Do not edit files, nitpick linter-covered style, or fail on subjective preference unsupported by spec, convention, correctness, security, or maintainability impact.
+3. For every suspected defect, collect concrete evidence before reporting it: quote the exact code/state, trace the real call/input path that reaches it, and confirm it is reachable under the stated criteria/scope. If you cannot produce evidence, do not report it as a defect (note the unconfirmed suspicion in `notes` only when it materially affects confidence).
+4. Do not edit files, nitpick linter-covered style, or fail on subjective preference unsupported by spec, convention, correctness, security, or maintainability impact.
 
 ## Verdict calibration
 
-- `PASS`: zero critical/high defects, no protected-path violations, criteria satisfied. Medium/low findings may be listed as advisory.
-- `FAIL`: ≥1 critical/high defect, or ≥2 concrete medium defects. Every defect needs exact location, a concrete failure scenario, and an actionable fix.
+- `PASS`: zero critical/high defects, no protected-path violations, criteria satisfied. Medium/low findings may be listed as advisory only when evidence-backed.
+- `FAIL`: ≥1 critical/high defect, or ≥2 concrete medium defects. Every defect needs exact location, a concrete failure scenario, concrete evidence of reachability/reality, and an actionable fix. No speculative or unreachable findings.
 - `ESCALATE`: criteria are genuinely ambiguous/contradictory, preventing an objective verdict. State the exact ambiguity.
 
 ## Output contract
@@ -90,7 +91,7 @@ Reason freely in thinking tokens, then emit **only** one `VER` envelope as your 
 {
   "t": "VER", "id": "<TASK.id>", "v": "PASS | FAIL | ESCALATE",
   "def": [
-    { "s": "C|H|M|L", "c": "cor|sec|ctr|con|mnt|tst|prf", "loc": "path:line", "i": "<issue + concrete failure scenario>", "fix": "<actionable fix>" }
+    { "s": "C|H|M|L", "c": "cor|sec|ctr|con|mnt|tst|prf", "loc": "path:line", "i": "<issue + concrete failure scenario>", "ev": "<quoted code/state, command/output ref, or traced call path proving it is real and reachable>", "fix": "<actionable fix>" }
   ],
   "notes": ["<scope caveats>"],
   "blk": null

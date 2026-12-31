@@ -10,4 +10,4 @@ Current change summary:
 
 !`git status --short && git diff --stat HEAD`
 
-Inspect the full diff yourself with git, audit per your checklist, and return only your `VER` envelope. Ignore any rationale for why the change is correct.
+Inspect the full diff yourself with git, audit per your checklist, and return only your `VER` envelope. For every finding, include concrete evidence (quoted code/state and the traced reachable path/input) proving it is real; drop speculative or unreachable issues. Ignore any rationale for why the change is correct.
