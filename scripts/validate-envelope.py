@@ -173,13 +173,13 @@ def validate(env):
                 if not isinstance(d, dict):
                     errors.append(f"def[{i}] must be an object")
                     continue
-                if not set(d) <= {"s", "c", "loc", "i", "fix"}:
-                    errors.append(f"def[{i}] keys must be a subset of ['c', 'fix', 'i', 'loc', 's']")
+                if not set(d) <= {"s", "c", "loc", "i", "ev", "fix"}:
+                    errors.append(f"def[{i}] keys must be a subset of ['c', 'ev', 'fix', 'i', 'loc', 's']")
                 if d.get("s") not in SEVERITIES:
                     errors.append(f"def[{i}].s must be one of {sorted(SEVERITIES)}")
                 if d.get("c") not in CATEGORIES:
                     errors.append(f"def[{i}].c must be one of {sorted(CATEGORIES)}")
-                for k in ("loc", "i", "fix"):
+                for k in ("loc", "i", "ev", "fix"):
                     if not (isinstance(d.get(k), str) and d[k].strip()):
                         errors.append(f"def[{i}].{k} must be a non-empty string")
         check_notes(env, 80, errors)

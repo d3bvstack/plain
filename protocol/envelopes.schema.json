@@ -86,13 +86,14 @@
     },
     "defect": {
       "type": "object",
-      "required": ["s", "c", "loc", "i", "fix"],
+      "required": ["s", "c", "loc", "i", "ev", "fix"],
       "additionalProperties": false,
       "properties": {
         "s": { "enum": ["C", "H", "M", "L"] },
         "c": { "enum": ["cor", "sec", "ctr", "con", "mnt", "tst", "prf"] },
         "loc": { "type": "string", "minLength": 1 },
         "i": { "type": "string", "minLength": 1 },
+        "ev": { "type": "string", "minLength": 1 },
         "fix": { "type": "string", "minLength": 1 }
       }
     },

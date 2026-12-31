@@ -45,7 +45,7 @@ Unresolvable refs are never guessed at: reply `ESCALATE` with `blk.k: "env_missi
 | `data` | Optional compact string: TSV inventory (explorer) or digest |
 | `blk` | `null`, or `{k, ref, ask, delta?}` with `k` ∈ `contract_conflict \| spec_ambiguity \| env_missing \| repeated_failure \| unsafe_action \| merge_conflict` |
 | `v` | Verifier verdict: `PASS` \| `FAIL` \| `ESCALATE` |
-| `def` | Defect list `[{s, c, loc, i, fix}]`. `s` ∈ `C\|H\|M\|L`; `c` ∈ `cor\|sec\|ctr\|con\|mnt\|tst\|prf`; `loc` is `path:line` or `sym:...`; `i` is the issue plus a concrete failure scenario; `fix` is actionable. |
+| `def` | Defect list `[{s, c, loc, i, ev, fix}]`. `s` ∈ `C\|H\|M\|L`; `c` ∈ `cor\|sec\|ctr\|con\|mnt\|tst\|prf`; `loc` is `path:line` or `sym:...`; `i` is the issue plus a concrete failure scenario; `ev` is concrete proof the defect is real and reachable (quoted code/state, command/output ref, or traced call path/input); `fix` is actionable. |
 | `tok` | Tokens consumed if known; omit rather than invent |
 
 ## Envelopes
@@ -98,7 +98,7 @@ Schema: `protocol/envelopes.schema.json`. Validate with `python3 .opencode/scrip
   "id": "sub-02.a",
   "v": "FAIL",
   "def": [
-    { "s": "H", "c": "sec", "loc": "src/auth/refresh.ts:88", "i": "Race: non-atomic check-then-revoke allows double refresh", "fix": "Wrap lookup+rotate in transaction/CAS" }
+    { "s": "H", "c": "sec", "loc": "src/auth/refresh.ts:88", "i": "Race: non-atomic check-then-revoke allows double refresh", "ev": "L88-94 reads token.used then updates in separate statements; no transaction/WHERE used=false guard; concurrent POST /refresh can both pass the check", "fix": "Wrap lookup+rotate in transaction/CAS" }
   ],
   "notes": ["No tests exist in repo; verdict rests on diff inspection"],
   "blk": null

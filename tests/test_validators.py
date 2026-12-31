@@ -82,10 +82,24 @@ class EnvelopeTests(unittest.TestCase):
 
     def test_pass_with_high_defect_rejected(self):
         bad = {**VER, "def": [{"s": "H", "c": "sec", "loc": "a.ts:1",
-                               "i": "x", "fix": "y"}]}
+                               "i": "x", "ev": "a.ts:1 calls foo() with unsanitized input", "fix": "y"}]}
         r = self.check(json.dumps(bad))
         self.assertEqual(r.returncode, 1)
         self.assertIn("critical/high", r.stdout)
+
+    def test_defect_requires_evidence(self):
+        missing = {**VER, "v": "FAIL", "def": [{"s": "H", "c": "cor", "loc": "a.ts:1",
+                                                "i": "bug", "fix": "fix it"}]}
+        r = self.check(json.dumps(missing))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ev", r.stdout)
+
+    def test_defect_evidence_must_be_non_empty(self):
+        bad = {**VER, "v": "FAIL", "def": [{"s": "H", "c": "cor", "loc": "a.ts:1",
+                                            "i": "bug", "ev": "   ", "fix": "fix it"}]}
+        r = self.check(json.dumps(bad))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ev", r.stdout)
 
 
 def node(**patch):
