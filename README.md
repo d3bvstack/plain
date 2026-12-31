@@ -125,7 +125,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ".agent/logs/<task_id>.log",
     ".artifacts/<id>.json"
   ],
-  "file_count": 52,
+  "file_count": 53,
   "structure": {
     ".github": [
       ".github/workflows/ci.yml"
@@ -196,6 +196,7 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
     ],
     "tests": [
       "tests/test_inventory.py",
+      "tests/test_line_limits.py",
       "tests/test_root_docs.py",
       "tests/test_validators.py"
     ]
@@ -821,6 +822,18 @@ Field legend: `path` (pack-relative) · `kind` · `id` (agent/skill/command/plug
       ],
       "purpose": "fails when README/AGENTS inventory sections drift from pack files; directs regeneration via generate-pack-manifest.py",
       "invocation": "python3 -m unittest tests.test_inventory"
+    },
+    {
+      "path": "tests/test_line_limits.py",
+      "kind": "test",
+      "id": null,
+      "installed_path": null,
+      "required": false,
+      "consumers": [
+        "developers"
+      ],
+      "purpose": "fails when AGENTS.md or any skills/**/SKILL.md exceeds 200 lines",
+      "invocation": "python3 -m unittest tests.test_line_limits"
     },
     {
       "path": "tests/test_root_docs.py",
